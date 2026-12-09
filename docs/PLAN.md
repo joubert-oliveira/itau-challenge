@@ -1,0 +1,49 @@
+# Plano
+
+Fase atual e próximos passos. Atualizado ao fim de cada fase.
+Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
+
+## Fase atual: 1 — Esqueleto
+
+## Fases
+
+### 0. Contexto
+- [x] Enunciado, PRD, spec, ADRs 0001–0006, decisões iniciais
+- [x] CLAUDE.md, `.claude/settings.json`, template de PR, esqueleto do AI_USAGE.md
+- [x] Resolver os itens **(confirmar)** da spec e alinhar com a ADR 0006
+  (ADR 0007 substitui a 0006; ADR 0008 trata a DLQ)
+- [x] Decidir o exemplo de busca `?department=RH` (exemplos usam o departamento "RH")
+- [x] Definir resposta para `{id}` que não é UUID (400) e se `outbox.id` é o `eventId` (é)
+- [x] Repositório remoto público, ruleset da main e secret scanning
+  (nome `itau-challenge` mantido por decisão; só merge commit; check de CI
+  entra na fase 1)
+
+### 1. Esqueleto
+- [ ] Conferir versões no start.spring.io (Boot, springdoc, ArchUnit, H2)
+- [ ] Projeto Gradle com perfis `app` e `standalone`
+- [ ] ArchUnit, Checkstyle e JaCoCo (80%) falhando o build
+- [ ] Tarefa `integrationTest` com Testcontainers
+- [ ] CI no GitHub Actions como check obrigatório (incluir no ruleset `main`)
+
+### 2. Department, sem skill
+- [ ] Caso de uso completo (domain → interfaces), testes e migration
+- [ ] Extrair a skill `new-use-case` do padrão aprovado
+
+### 3. Position, com a skill `new-use-case`
+- [ ] Usar a skill e registrar o que ela errou
+- [ ] Ajustar a skill (AI_USAGE.md, seção 5)
+
+### 4. Employee e EmployeeCreatedEvent
+- [ ] Criação, listagem e busca com a skill `new-use-case`
+- [ ] Outbox, `EventPublisher` (Kafka e Spring Events), consumidores
+- [ ] Extrair a skill `domain-event`
+
+### 5. Inativação e EmployeeStatusChangedEvent, com a skill `domain-event`
+- [ ] DELETE como inativação e evento
+- [ ] Ajustar a skill
+
+### 6. Entrega
+- [ ] Dockerfile e docker-compose
+- [ ] README, diagrama da arquitetura
+- [ ] Verificação periódica das skills
+- [ ] AI_USAGE.md e `docs/skills/README.md` completos
