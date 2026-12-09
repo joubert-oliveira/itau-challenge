@@ -1,0 +1,36 @@
+# Architecture Decision Records
+
+Uma decisão por arquivo: `NNNN-titulo-curto.md`. ADR aceita não é editada;
+se a decisão mudar, crie uma nova e marque a antiga como "Substituída por NNNN".
+
+| # | Decisão | Status |
+|---|---|---|
+| [0001](0001-arquitetura-hexagonal.md) | Arquitetura hexagonal em quatro camadas | Aceita |
+| [0002](0002-postgresql-e-h2.md) | PostgreSQL como padrão e H2 no standalone | Aceita |
+| [0003](0003-eventos-com-outbox-e-kafka.md) | Eventos com outbox, Kafka e Spring Events | Aceita |
+| [0004](0004-delete-como-inativacao.md) | DELETE como inativação lógica | Aceita |
+| [0005](0005-eventos-sem-dados-pessoais.md) | Eventos e logs sem dados pessoais | Aceita |
+| [0006](0006-unicidade-em-duas-camadas.md) | Unicidade no domínio e no banco | Substituída por 0007 |
+| [0007](0007-unicidade-com-chave-normalizada.md) | Unicidade com chave normalizada | Aceita |
+| [0008](0008-falha-nos-consumidores.md) | Falha nos consumidores: retentativas e DLQ | Aceita |
+
+## Modelo
+
+```markdown
+# NNNN — Título
+
+- Status: Proposta | Aceita | Substituída por NNNN
+- Data: AAAA-MM-DD
+
+## Contexto
+O problema e as restrições.
+
+## Decisão
+O que foi decidido.
+
+## Alternativas consideradas
+O que foi descartado e por quê.
+
+## Consequências
+O que fica mais fácil, o que fica mais difícil.
+```

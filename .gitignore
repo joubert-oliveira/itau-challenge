@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+out/
+bin/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Segredos e configuração local
+.env
+.env.*
+secrets/
+.claude/settings.local.json
+
+# Arquivos locais fora do projeto
+*.rar
+*.zip
+teste_tecnico_*.txt
