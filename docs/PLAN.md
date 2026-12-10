@@ -3,7 +3,7 @@
 Fase atual e próximos passos. Atualizado ao fim de cada fase.
 Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 
-## Fase atual: 5 — Inativação e EmployeeStatusChangedEvent
+## Fase atual: 6 — Entrega
 
 ## Fases
 
@@ -45,7 +45,8 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 ### 5. Inativação e EmployeeStatusChangedEvent, com a skill `domain-event`
 - [x] DELETE como inativação e evento
   (skills `new-use-case` e `domain-event`; ADR 0015)
-- [ ] Ajustar a skill
+- [x] Ajustar a skill
+  (`domain-event` v2 e `new-use-case` v4)
 
 ### 6. Entrega
 - [ ] Dockerfile e docker-compose

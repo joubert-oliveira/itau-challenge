@@ -83,8 +83,9 @@ Arquivo: [.claude/skills/domain-event/SKILL.md](../../.claude/skills/domain-even
   JaCoCo e os testes de falha (`KafkaOutageIntegrationTest`,
   `ConsumerFailureIntegrationTest`), que valem para qualquer evento.
 - **Como evoluir:**
-  - Primeiro uso: `EmployeeStatusChangedEvent` (fase 5). O que precisar ser
-    corrigido vai para o AI_USAGE.md, seção 5, e vira ajuste na skill.
+  - Primeiro uso: `EmployeeStatusChangedEvent` (fase 5, PR #11). Faltavam
+    evento de mudança de estado, concorrência e o teste de "não gera
+    evento"; viraram a segunda versão (AI_USAGE.md, seção 5).
   - Evento de outro agregado exige ADR (tópico e mensagem próprios); a
     skill ganha essa parte só depois do primeiro caso real.
   - Regra verificável automaticamente (ex.: evento sem campo com nome

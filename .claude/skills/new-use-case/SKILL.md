@@ -69,6 +69,7 @@ no corpo que não existe.
 | Rollback da migration | `db/rollback/V1__create_departments_rollback_plan.sql` | Mesmo nome + `_rollback_plan`, na raiz em `db/rollback` (ADR 0011); desfaz o que a migration fez; termina com `DELETE FROM flyway_schema_history WHERE version = '{n}';`; cabeçalho diz se perde dados |
 | Entidade JPA | `infrastructure/persistence/department/DepartmentJpaEntity.java` | Package-private, sufixo `JpaEntity`; implementa `Persistable<UUID>` com `isNew` transiente e `@PostLoad`/`@PostPersist` (o id vem do domínio); `static from(Entidade)` e `toDomain()` via `restore`; enum guardado como `String` (`name()` / `of(...)`), sem `@Enumerated` |
 | Repositório Spring Data | `infrastructure/persistence/department/DepartmentJpaRepository.java` | Package-private, sufixo `JpaRepository` |
+| Atualização (se o caso de uso muda um registro) | `infrastructure/persistence/employee/EmployeeRepositoryAdapter.java` (`update`, `findByIdForUpdate`) | Port com `update(Entidade)` separado do `save`; no adapter, `from(...)`, `markNotNew()` e `saveAndFlush` (merge). A entidade de domínio é imutável: a mudança é um método que devolve a nova versão (`Employee.inactivate`). Se a mudança gera evento, leia com trava (skill `domain-event`) |
 | Adapter | `infrastructure/persistence/department/DepartmentRepositoryAdapter.java` | `@Component`, package-private, sufixo `Adapter`; `save` com `saveAndFlush` e `catch (DataIntegrityViolationException)` → `ConstraintViolations.translate` com o mapa `nome da constraint → *Errors::...`; **toda** constraint que o cliente pode violar entra no mapa, inclusive `fk_` (vira o mesmo 422 do serviço de referências: `infrastructure/persistence/employee/EmployeeRepositoryAdapter.java`). Constraint fora do mapa vira `UnmappedConstraintViolationException` (500) |
 
 ### interfaces
@@ -77,7 +78,7 @@ no corpo que não existe.
 |---|---|---|
 | Request | `interfaces/rest/department/CreateDepartmentRequest.java` | `record` com os nomes do JSON; **sem Bean Validation** (ADR 0009); `toCommand()` |
 | Response | `interfaces/rest/department/DepartmentResponse.java` | `record`; `static from(Result)` |
-| Controller | `interfaces/rest/department/DepartmentController.java` | `@RestController`, `@RequestMapping("/api/v1/<recurso-no-plural>")`; só traduz HTTP; POST devolve 201 com `Location` via `ServletUriComponentsBuilder`; `@PathVariable UUID id` (id inválido vira 400 sozinho) |
+| Controller | `interfaces/rest/department/DepartmentController.java` | `@RestController`, `@RequestMapping("/api/v1/<recurso-no-plural>")`; só traduz HTTP; POST devolve 201 com `Location` via `ServletUriComponentsBuilder`; DELETE devolve `ResponseEntity.noContent()` (204, sem corpo: `EmployeeController.inactivate`); `@PathVariable UUID id` (id inválido vira 400 sozinho) |
 
 ### Listagem paginada (se o recurso tem GET de coleção)
 
@@ -154,6 +155,9 @@ corrija o código, nunca a regra.
 - O Hibernate loga a mensagem do banco, com os valores da linha, em toda
   violação de constraint. O logger `org.hibernate.orm.jdbc.error` fica
   desligado no `application.yaml` (ADR 0013): não o religue.
+- `save` com uma entidade que já existe: o `Persistable` diz `isNew = true`
+  e o Spring Data faz INSERT, que falha na chave primária. Para atualizar,
+  use `update` com `markNotNew()`.
 - `required = true` em `@RequestParam` ou `@RequestBody` com Bean
   Validation devolvem 400 sem `code`. Deixe a validação para o domínio.
 

@@ -178,6 +178,14 @@ Quando cada skill foi criada:
     4. (`new-use-case`) Atualização de registro existente: o `Persistable`
        com `isNew = true` faria INSERT; foi preciso `markNotNew()` antes do
        `saveAndFlush`. E o endpoint DELETE (204 sem corpo) não tem exemplo.
+- Segunda versão (depois da fase 5, PR separado), nas duas skills:
+  - `domain-event`: transição de estado na entidade (`Optional` vazio
+    quando nada muda), evento com estado anterior e novo, leitura com
+    trava, teste de concorrência (que precisa falhar sem a trava) e
+    "não gera evento" contado no outbox. O `EmployeeStatusChangedEvent`
+    virou o segundo exemplo.
+  - `new-use-case`: atualização de registro (`update` com `markNotNew`),
+    DELETE com 204 e a armadilha do INSERT no lugar do UPDATE.
 - Versão final:
 - Por quê:
 
