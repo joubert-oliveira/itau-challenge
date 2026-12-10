@@ -16,7 +16,14 @@
       "Bash(git push:*)",
       "Bash(gh pr create:*)",
       "Bash(docker compose up:*)",
-      "Bash(docker compose down:*)"
+      "Bash(docker compose down:*)",
+      "Edit(./build.gradle.kts)",
+      "Edit(./settings.gradle.kts)",
+      "Edit(./gradle.properties)",
+      "Edit(./gradle/**)",
+      "Edit(./gradlew)",
+      "Edit(./gradlew.bat)",
+      "Edit(./src/main/resources/db/migration/**)"
     ],
     "deny": [
       "Read(./.env)",
@@ -29,7 +36,9 @@
       "Bash(gh pr merge:*)",
       "Bash(gh repo delete:*)",
       "Bash(curl:*)",
-      "Bash(wget:*)"
+      "Bash(wget:*)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/settings.local.json)"
     ]
   }
 }
