@@ -120,6 +120,20 @@ Quando cada skill foi criada:
        e-mail nem do log do Hibernate (ADR 0013).
     5. Armadilha nova: `UUID.compareTo` do Java ordena diferente do
        PostgreSQL; um teste de ordem falhou por isso.
+- Terceira versão (depois do Employee, PR separado): os cinco pontos
+  viraram regra na skill:
+  - seção "Listagem paginada": `PageRequest`/`Page` no domínio, *Query na
+    application, `Specification` com predicados só dos filtros presentes,
+    ordem por chave normalizada e id, coluna `*_key` também para ordenar;
+  - parâmetros de query sempre `required = false`, validados no domínio;
+  - serviço de referências com `existsById`, `UnprocessableReferenceException`
+    e `fk_` no mapa do adapter;
+  - `toString` sem dados pessoais e teste com `OutputCaptureExtension`
+    violando a constraint no adapter;
+  - armadilhas: `UUID.compareTo`, logger do Hibernate desligado, 400 sem
+    `code` com `required = true`.
+  - O passo 0 também passou a citar as ADRs 0005, 0012 e 0013 e a pedir a
+    regra de desempate da ordem.
 - Versão final:
 - Por quê:
 

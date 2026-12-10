@@ -37,9 +37,14 @@ Arquivo: [.claude/skills/new-use-case/SKILL.md](../../.claude/skills/new-use-cas
   A seção "Armadilhas" guarda os erros encontrados ao fazer o Department.
   Depois do primeiro uso (Position, PR #5), ganhou a segunda versão com o
   que faltou: lista fechada, unicidade de par, convenção de constraints e
-  testes de H2 por recurso (AI_USAGE.md, seção 5).
-- **Conexões:** ADR 0001 (camadas), 0007 (unicidade e chave normalizada),
-  0009 (erros e validação), 0010 (pacotes), 0011 (rollback). Salvaguardas
+  testes de H2 por recurso (AI_USAGE.md, seção 5). Depois do segundo uso
+  (Employee, PR #7), ganhou a terceira: referência a outro agregado (422),
+  listagem paginada, dados pessoais fora de logs e duas armadilhas novas.
+  O Employee passou a ser o exemplo desses pontos.
+- **Conexões:** ADR 0001 (camadas), 0005 (dados pessoais), 0007
+  (unicidade e chave normalizada), 0009 (erros e validação), 0010
+  (pacotes), 0011 (rollback), 0012 (referência inexistente), 0013 (logs
+  sem valores do banco). Salvaguardas
   que conferem o resultado: ArchUnit, Checkstyle, JaCoCo,
   `MigrationRollback*Test`. A skill `domain-event` complementa quando o
   caso de uso gera evento.
