@@ -99,10 +99,55 @@ Arquivo: [.claude/skills/domain-event/SKILL.md](../../.claude/skills/domain-even
 | Regras de código | Valem sempre: ficam no `CLAUDE.md` e são verificadas por Checkstyle e ArchUnit |
 | Testes | Testar faz parte de cada skill; separado, viraria passo esquecido |
 | Docker | Feito uma vez só; não se repete |
-| _a completar_ | |
+| Migration avulsa | Toda migration até aqui nasceu dentro de um caso de uso, e a `new-use-case` já cobre nome, constraints e rollback; `MigrationRollbackConventionTest` e `MigrationRollbackIntegrationTest` pegam o que faltar |
+| Escrever ADR | O formato é curto e o índice em `docs/adr/README.md` serve de exemplo. O difícil é a decisão, que é de uma pessoa, não um passo mecânico |
+| Revisão de PR | O template e o CI cobrem a forma. Uma skill para o agente revisar o próprio trabalho repetiria o viés de quem escreveu; a revisão fica com uma pessoa |
 
 ## Como alguém do time usa o kit
-_A preencher com um exemplo real, ex.: adicionar um novo campo ou consumidor._
+O caminho é o mesmo para qualquer mudança. O exemplo abaixo é real: a
+inativação de colaborador com o `EmployeeStatusChangedEvent` (fase 5,
+PR #11).
+
+1. **Ler o plano e a spec.** A pessoa abre o Claude Code no repositório.
+   O `CLAUDE.md` carrega sozinho as regras do projeto. O pedido aponta
+   para o item do `docs/PLAN.md` e para a regra da spec: o DELETE inativa
+   o colaborador e gera o `EmployeeStatusChangedEvent` quando o status
+   muda.
+2. **Escolher as skills.** O agente usa a `new-use-case` para o endpoint
+   e o caso de uso, e a `domain-event` para o evento. Se a mudança não se
+   encaixa em nenhuma, ele segue a spec e as ADRs sem skill. Ele não cria
+   uma skill nova.
+3. **Passo 0: lacunas antes do código.** As duas skills mandam parar
+   quando a spec não responde. Na fase 5, o agente trouxe, numerados e
+   com trade-off: o que fazer com o e-mail de quem foi inativado, se
+   guardar a data da inativação, e como evitar que dois DELETE ao mesmo
+   tempo gerem dois eventos. A pessoa decidiu cada um. As respostas
+   entraram na spec (regras 6 e 7 do colaborador) e numa ADR nova (0015,
+   trava na inativação).
+4. **Implementar pelo exemplo.** Cada linha das tabelas da skill aponta
+   para um arquivo que já existe (Department, Employee,
+   `EmployeeCreatedEvent`). O agente lê o exemplo e repete a forma.
+5. **Deixar as salvaguardas julgarem.** `./gradlew build` roda ArchUnit,
+   Checkstyle, JaCoCo e o teste de convenção do rollback.
+   `./gradlew integrationTest` sobe PostgreSQL e Kafka. Na fase 5, o
+   teste de concorrência foi sabotado de propósito (leitura sem a trava)
+   para provar que ele falha.
+6. **Abrir o PR pelo template.** O PR leva o plano de rollback e, em "Uso
+   de IA", qual skill foi usada e o que ela errou ou deixou de cobrir. O
+   CI precisa passar e o merge é de uma pessoa.
+7. **Fechar o ciclo na skill.** O que faltou vira uma nova versão da
+   skill, num PR separado (na fase 5: `domain-event` v2 e
+   `new-use-case` v4), e entra na seção 5 do `AI_USAGE.md`.
+
+**Um caso que ainda não aconteceu:** outro sistema do banco quer reagir
+à inativação. Se for um consumidor novo dentro deste serviço, a
+`domain-event` cobre (seção "Consumidor novo"): grupo próprio,
+idempotência pelo `eventId`, testes com o sentinela. Se for um evento de
+outro agregado (ex.: departamento), a mesma skill manda parar e propor
+uma ADR antes, porque tópico e mensagem ainda não existem para isso.
+
+A conversa dessa fase está em
+`docs/ai-sessions/2026-12-10-02-inativacao-com-as-duas-skills.md`.
 
 ## Dados que nunca chegam ao modelo
 - Dados reais de colaboradores ou clientes (nome, e-mail, CPF, salário).

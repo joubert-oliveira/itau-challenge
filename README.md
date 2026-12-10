@@ -18,6 +18,7 @@ perfil `standalone`, para rodar sem containers ([ADR 0002](docs/adr/0002-postgre
 | [docs/prd.md](docs/prd.md) | Problema, escopo e requisitos |
 | [docs/skills/README.md](docs/skills/README.md) | Kit de skills para agentes de IA |
 | [AI_USAGE.md](AI_USAGE.md) | Diário de engenharia com agentes |
+| [docs/ai-sessions/](docs/ai-sessions/README.md) | Sessões com o agente exportadas, como prova de uso do kit |
 
 ## Arquitetura
 

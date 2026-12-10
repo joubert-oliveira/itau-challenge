@@ -52,4 +52,6 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 - [ ] Dockerfile e docker-compose
 - [ ] README, diagrama da arquitetura
 - [ ] Verificação periódica das skills
-- [ ] AI_USAGE.md e `docs/skills/README.md` completos
+- [x] AI_USAGE.md e `docs/skills/README.md` completos
+  (e sessões em `docs/ai-sessions/`; a seção de verificação das skills
+  fecha com o item anterior)
