@@ -174,11 +174,46 @@ Definidas em `.claude/settings.json`:
 | JaCoCo (80%) | código sem teste |
 | `MigrationRollbackConventionTest` | migration sem script de rollback em `db/rollback`, ou com nome divergente |
 | `MigrationRollbackIntegrationTest` (CI) | rollback que não desfaz a migration ou deixa o histórico do Flyway incoerente |
+| `SkillReferencesTest` | skill que cita arquivo, método, teste ou ADR que não existe mais |
 | CI obrigatório na main | merge com build quebrado |
 | Ruleset da main | push direto, force push, PR com conversa aberta |
 | Secret scanning + push protection | segredo commitado |
 
 ## Como verificar se as skills continuam funcionando
-_A definir. Ideia: para cada skill, um pedido fixo de exemplo (ex.: criar um
-recurso fictício `Location`) rodado de tempos em tempos numa branch
-descartável; o resultado precisa passar no build, no ArchUnit e nos testes._
+Uma skill fica velha quando o código muda e ela continua apontando para o
+que não existe mais: um arquivo renomeado, um método removido, um teste
+que mudou de nome, uma ADR citada errado. Como as skills ensinam pelo
+exemplo, isso faz o agente copiar um padrão que já não está no código.
+
+**O que roda:** `SkillReferencesTest`, no `./gradlew build` e no CI. Ele
+lê cada `.claude/skills/*/SKILL.md` e confere:
+
+| Citação na skill | Conferência |
+|---|---|
+| Arquivo (`domain/department/Department.java`, `db/rollback/...sql`) | existe na raiz, em `src/main/java/com/example/people` ou em `src/test/java/com/example/people`; nome sozinho (`EmployeeName.java`) existe em algum lugar do repositório |
+| Método de classe do projeto (`EmployeeController.list`) | a classe tem um método com esse nome. Classes de fora (`UUID`, `Instant`) são ignoradas |
+| Nome de teste ou identificador longo (`inactivationIsRecordedOnce`) | aparece no código |
+| ADR (`ADR 0015`) | existe em `docs/adr` |
+
+Placeholders (`V{n}__verbo_objeto.sql`, `<recurso>`) são ignorados.
+
+**Por que confiar nele:**
+- O teste também exige um mínimo de 20 referências conferidas por skill.
+  Se o formato das tabelas mudar e o verificador deixar de entender a
+  skill, ele falha em vez de passar sem conferir nada.
+- Um caso de teste com referências quebradas de propósito garante que
+  cada tipo de erro é apontado.
+- Sabotagem feita ao criar: trocar `EventEnvelopeCodec.read` por `.reed` e
+  um nome de arquivo na `domain-event` fez o build falhar apontando os
+  dois.
+- O `build.gradle.kts` declara `.claude/skills`, `docs/adr` e
+  `db/rollback` como entradas dos testes. Sem isso, mudar só a skill
+  deixava a tarefa "em dia" e o teste nem rodava.
+
+**O que ele não pega:** a skill estar atualizada, mas levar o agente a um
+resultado errado. Para isso, a evolução prevista é um teste real: pedir ao
+agente uma tarefa fixa numa cópia descartável do projeto (ex.: um recurso
+fictício `Location`) e conferir se o resultado passa no build, e se o
+passo 0 para quando falta informação. Ficou fora desta entrega por custo:
+cada execução gasta tokens. Hoje esse papel é cumprido pelo registro de
+cada uso real no `AI_USAGE.md`, seção 5.
