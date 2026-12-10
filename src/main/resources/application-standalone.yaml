@@ -1,0 +1,5 @@
+# Perfil standalone: H2 em memória, em modo PostgreSQL (ADR 0002).
+# Para rodar sem containers; os dados somem ao parar a aplicação.
+spring:
+  datasource:
+    url: jdbc:h2:mem:people;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1

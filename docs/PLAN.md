@@ -19,10 +19,11 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
   entra na fase 1)
 
 ### 1. Esqueleto
-- [ ] Conferir versões no start.spring.io (Boot, springdoc, ArchUnit, H2)
-- [ ] Projeto Gradle com perfis `app` e `standalone`
-- [ ] ArchUnit, Checkstyle e JaCoCo (80%) falhando o build
-- [ ] Tarefa `integrationTest` com Testcontainers
+- [x] Conferir versões no start.spring.io (Boot, springdoc, ArchUnit, H2)
+  (Gradle 9.9.3 e springdoc 3.2.1; ver `docs/decisions.md`)
+- [x] Projeto Gradle com perfis `app` (padrão) e `standalone`
+- [x] ArchUnit, Checkstyle e JaCoCo (80%) falhando o build
+- [x] Tarefa `integrationTest` com Testcontainers
 - [ ] CI no GitHub Actions como check obrigatório (incluir no ruleset `main`)
 
 ### 2. Department, sem skill

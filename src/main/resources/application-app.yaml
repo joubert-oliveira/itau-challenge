@@ -1,0 +1,8 @@
+# Perfil app: PostgreSQL e Kafka.
+# Conexão só por variáveis de ambiente (nunca no código):
+#   SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD
+#   SPRING_KAFKA_BOOTSTRAP_SERVERS
+spring:
+  datasource:
+    # Sem URL, falha ao subir em vez de cair no H2 em memória.
+    embedded-database-connection: none

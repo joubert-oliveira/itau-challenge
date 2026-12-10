@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: people-service
+  profiles:
+    # PostgreSQL + Kafka é o padrão (ADR 0002). Sem containers: perfil standalone.
+    default: app
+  jpa:
+    open-in-view: false
+    hibernate:
+      # O schema vem só das migrations do Flyway.
+      ddl-auto: validate
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

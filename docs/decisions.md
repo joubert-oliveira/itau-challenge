@@ -3,12 +3,12 @@
 ## Stack
 - Java 21 (Amazon Corretto)
 - Spring Boot 4.2.0, starters modulares
-- Gradle 9.9.2, Kotlin DSL
+- Gradle 9.9.3, Kotlin DSL
 - PostgreSQL 18 (padrão) e H2 2.5 (perfil standalone)
-- springdoc 3.2.0 (Swagger gerado do código)
+- springdoc 3.2.1 (Swagger gerado do código)
 - Apache Kafka (padrão) e Spring Events com @Async (perfil standalone)
 - Flyway, scripts em src/main/resources/db/migration
-- Versões a conferir no start.spring.io antes de começar
+- Versões conferidas no start.spring.io e nas páginas de release em 2026-12-09
 
 ## Arquitetura
 - Hexagonal: domain, application, infrastructure, interfaces
@@ -40,11 +40,12 @@
 
 ## Testes e salvaguardas
 - Unitários: JUnit 5 + Mockito
-- Integração: Testcontainers (PostgreSQL 18 e Kafka), tag "integration",
+- Integração: Testcontainers na versão gerenciada pelo Boot (PostgreSQL 18
+  e Kafka), tag "integration", mesma pasta src/test,
   roda local e no CI
 - Testes de publicação e consumo de eventos
-- ArchUnit 1.5.1 e Checkstyle
-- JaCoCo: mínimo de 80% de linhas, sem main e config
+- ArchUnit 1.5.1 e Checkstyle 14.5.0 (configuração própria e enxuta)
+- JaCoCo 0.8.16: mínimo de 80% de linhas, sem main e config
 - Secret scanning e push protection no GitHub
 
 ## Execução
