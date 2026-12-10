@@ -34,9 +34,9 @@ diferentes ("Analista" `JUNIOR` e "Analista" `PLENO`).
 |---|---|
 | id | UUID gerado no domínio |
 | name | obrigatório, até 150 caracteres |
-| email | obrigatório, formato válido, único entre todos os colaboradores, guardado em minúsculas |
-| departmentId | precisa existir |
-| positionId | precisa existir |
+| email | obrigatório, até 254 caracteres, formato `algo@dominio.tld` sem espaços, único entre todos os colaboradores, guardado em minúsculas |
+| departmentId | obrigatório, precisa existir (ADR 0012) |
+| positionId | obrigatório, precisa existir (ADR 0012) |
 | createdAt | definido pelo serviço, UTC |
 | status | `ACTIVE` ao criar, `INACTIVE` após inativação |
 
@@ -118,26 +118,49 @@ Resposta:
   "positionId": "uuid"
 }
 ```
-- 201 com o colaborador e header `Location` (`/api/v1/employees/{id}`).
-- 400 campo inválido, inclusive `departmentId` ou `positionId` que não é UUID.
+- 201 com o colaborador e header `Location` (`/api/v1/employees/{id}`):
+```json
+{
+  "id": "uuid",
+  "name": "Ana Teste",
+  "email": "ana.teste@example.com",
+  "departmentId": "uuid",
+  "positionId": "uuid",
+  "status": "ACTIVE",
+  "createdAt": "2026-12-10T12:00:00Z"
+}
+```
+  Departamento e cargo vêm só pelo id; os detalhes estão nos seus `GET`.
+- 400 campo inválido (`INVALID_FIELD`, inclusive `departmentId` ou
+  `positionId` ausente) ou id que não é UUID (`MALFORMED_REQUEST`).
 - 409 e-mail já existe.
-- 422 departamento ou cargo inexistente (UUID válido sem registro).
+- 422 departamento ou cargo inexistente (UUID válido sem registro), com
+  `field` dizendo qual (ADR 0012).
 - Gera `EmployeeCreatedEvent`.
 
 ### GET /api/v1/employees/{id}
-- 200 com o colaborador, em qualquer status.
+- 200 com o colaborador (mesmo formato do POST), em qualquer status.
 - 404 se não existe. 400 se `{id}` não é UUID.
 
 ### GET /api/v1/employees
 Query: `status` (opcional), `page` (padrão 0), `size` (padrão 20, máximo 100).
-- 200 com página ordenada por nome.
+- 200 com página ordenada por nome, sem diferenciar maiúsculas, e depois
+  por `id`, para a ordem ser estável entre páginas e igual no PostgreSQL e
+  no H2.
+- `status` aceito sem diferenciar maiúsculas (`active`, `ACTIVE`).
+- 400 `INVALID_FIELD` (com `field`) se `status` não for `ACTIVE` ou
+  `INACTIVE`, `page` < 0, ou `size` fora de 1 a 100. Não há ajuste
+  silencioso. `page` ou `size` que não é número: `MALFORMED_REQUEST`.
 
 ### GET /api/v1/employees/search?department=RH
 Query: `department` (obrigatório), `status` (opcional), `page`, `size`.
 - Compara com o nome do departamento: igual, ignorando maiúsculas e os
   espaços das pontas. Ex.: `department=rh` acha o departamento "RH".
 - Traz todos os status, a menos que `status` seja informado.
-- 400 se `department` vier vazio. Departamento inexistente → página vazia.
+- Mesma ordem e mesmas regras de `status`, `page` e `size` da listagem.
+- 400 `INVALID_FIELD` (`field` = `department`) se `department` faltar,
+  vier vazio ou passar de 100 caracteres (o limite do nome).
+  Departamento inexistente → página vazia.
 
 ### DELETE /api/v1/employees/{id}
 - Inativa o colaborador (não apaga).
@@ -166,7 +189,8 @@ Query: `department` (obrigatório), `status` (opcional), `page`, `size`.
 
 - `code`: estável, para o cliente decidir sem ler o texto. Mudar um
   `code` existente é quebra de contrato.
-- `field`: só no `INVALID_FIELD`, com o nome do campo no JSON.
+- `field`: só no `INVALID_FIELD` e nos códigos 422, com o nome do campo
+  no JSON ou do parâmetro de query.
 - Nunca traz nome, e-mail nem detalhe interno (SQL, stack trace).
 
 | code | Status | Quando |
@@ -178,6 +202,10 @@ Query: `department` (obrigatório), `status` (opcional), `page`, `size`.
 | `DEPARTMENT_NOT_FOUND` | 404 | departamento não existe |
 | `POSITION_ALREADY_EXISTS` | 409 | cargo com o mesmo título (ignorando maiúsculas) e nível já existe |
 | `POSITION_NOT_FOUND` | 404 | cargo não existe |
+| `EMPLOYEE_EMAIL_TAKEN` | 409 | e-mail de colaborador já existe |
+| `EMPLOYEE_NOT_FOUND` | 404 | colaborador não existe |
+| `EMPLOYEE_DEPARTMENT_NOT_FOUND` | 422 | `departmentId` do colaborador sem registro (ADR 0012) |
+| `EMPLOYEE_POSITION_NOT_FOUND` | 422 | `positionId` do colaborador sem registro (ADR 0012) |
 | `INTERNAL_ERROR` | 500 | erro inesperado |
 
 Cada recurso novo acrescenta seus códigos nesta tabela.
@@ -230,7 +258,7 @@ Envelope:
 |---|---|
 | departments | id, name, name_key (único), cost_center_code (único), created_at |
 | positions | id, title, title_key, level, created_at; (title_key, level) único |
-| employees | id, name, email (único), department_id, position_id, status, created_at |
+| employees | id, name, name_key (ordenação), email (único), department_id (FK), position_id (FK), status, created_at |
 | outbox | id (= eventId), aggregate_id, event_type, payload (texto JSON), occurred_at, published_at |
 | employee_events | id, event_id (único), employee_id, event_type, previous_status, new_status, occurred_at, recorded_at |
 

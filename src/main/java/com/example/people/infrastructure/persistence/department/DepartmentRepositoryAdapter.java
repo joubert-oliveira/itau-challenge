@@ -44,6 +44,16 @@ class DepartmentRepositoryAdapter implements DepartmentRepository {
     }
 
     @Override
+    public boolean existsById(UUID id) {
+        return jpaRepository.existsById(id);
+    }
+
+    @Override
+    public Optional<Department> findByName(DepartmentName name) {
+        return jpaRepository.findByNameKey(name.key()).map(DepartmentJpaEntity::toDomain);
+    }
+
+    @Override
     public boolean existsByName(DepartmentName name) {
         return jpaRepository.existsByNameKey(name.key());
     }
