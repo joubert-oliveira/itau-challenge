@@ -82,6 +82,17 @@ Quando cada skill foi criada:
        (`name()`), e não o enum.
     5. `StandaloneProfileTest` cresce um caso por recurso; com o Employee
        vira um arquivo grande.
+- Segunda versão (depois do Position, PR separado): os cinco pontos
+  viraram regra na skill:
+  - `enum` com `of(String)` e a armadilha do `valueOf` (vira 500);
+  - um código por campo único, um código para par único;
+  - convenção de constraints com par (`uk_<t>_<c1>_<c2>`) e `ck_`, e
+    `CHECK` para lista fechada;
+  - `*Result` só com tipos simples (`value()`, `name()`);
+  - `@StandaloneTest` e um `*RepositoryAdapterH2Test` por recurso, no
+    lugar de casos no `StandaloneProfileTest`. Este último também mudou no
+    código: os casos de Department e Position saíram dele.
+  - O Position passou a ser o segundo exemplo citado pela skill.
 - Versão final:
 - Por quê:
 

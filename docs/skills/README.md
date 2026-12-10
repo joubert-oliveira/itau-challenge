@@ -35,6 +35,9 @@ Arquivo: [.claude/skills/new-use-case/SKILL.md](../../.claude/skills/new-use-cas
   PR #3. Ela aponta para os arquivos do Department como exemplo vivo, em
   vez de copiar código: se o padrão mudar no código, o exemplo muda junto.
   A seção "Armadilhas" guarda os erros encontrados ao fazer o Department.
+  Depois do primeiro uso (Position, PR #5), ganhou a segunda versão com o
+  que faltou: lista fechada, unicidade de par, convenção de constraints e
+  testes de H2 por recurso (AI_USAGE.md, seção 5).
 - **Conexões:** ADR 0001 (camadas), 0007 (unicidade e chave normalizada),
   0009 (erros e validação), 0010 (pacotes), 0011 (rollback). Salvaguardas
   que conferem o resultado: ArchUnit, Checkstyle, JaCoCo,
