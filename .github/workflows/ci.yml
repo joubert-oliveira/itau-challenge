@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: "21"
+
+      # Também valida o checksum do gradle-wrapper.jar.
+      - uses: gradle/actions/setup-gradle@v6
+
+      # Unitários, ArchUnit e Checkstyle; depois integração (Testcontainers)
+      # e, por fim, a cobertura somando os dois.
+      - name: Build e testes
+        run: ./gradlew build integrationTest jacocoTestCoverageVerification --console=plain
+
+      - name: Relatórios
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: build/reports/
+          retention-days: 7
