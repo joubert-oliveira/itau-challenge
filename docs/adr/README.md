@@ -15,6 +15,7 @@ se a decisão mudar, crie uma nova e marque a antiga como "Substituída por NNNN
 | [0008](0008-falha-nos-consumidores.md) | Falha nos consumidores: retentativas e DLQ | Aceita |
 | [0009](0009-erros-e-validacao.md) | Erros e validação | Aceita |
 | [0010](0010-pacotes-por-camada-e-funcionalidade.md) | Pacotes por camada, depois por funcionalidade | Aceita |
+| [0011](0011-rollback-de-migrations.md) | Script de rollback para toda migration | Aceita |
 
 ## Modelo
 

@@ -44,6 +44,8 @@ Quando cada skill foi criada:
 | 15 | Constraint violada | Adapter traduz pelo nome da constraint | Aceito | Mesma mensagem do serviço; FK não vira 409 | ADR 0009 |
 | 16 | Pacotes | Camada primeiro, recurso depois | Aceito | ArchUnit sem mudança | ADR 0010 |
 | 17 | Cobertura | `build`: 80% em domain e application (unitários); CI: 80% total | Aceito | Build local útil sem Docker | decisions.md |
+| 18 | Rollback de migrations | (pedido meu) | Toda migration com script `_rollback_plan` em pasta separada, não executado no merge | | ADR 0011 |
+| 19 | Detalhes do rollback | Pasta `db/rollback` fora do classpath; script apaga a versão em `flyway_schema_history`; testes de convenção e de execução | | | ADR 0011 |
 
 ## 4. Intervenções (mínimo 5)
 

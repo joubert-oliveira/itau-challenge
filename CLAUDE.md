@@ -45,6 +45,10 @@ num tratador só; validação só no domain (docs/adr/0009).
 - Entidade se valida ao ser criada; estado inválido não existe.
 - Entidade de domínio e entidade JPA são classes separadas.
 - Schema só muda com migration nova. Nunca edite migration existente.
+- Toda migration tem script de rollback em db/rollback, com o mesmo nome
+  mais `_rollback_plan` (ex.: V1__create_departments_rollback_plan.sql).
+  Ele desfaz a migration e apaga a versão em flyway_schema_history; não é
+  executado pelo Flyway (docs/adr/0011).
 
 ## Testes
 - Todo comportamento novo tem teste.

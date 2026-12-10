@@ -223,6 +223,9 @@ Migrations Flyway em `src/main/resources/db/migration`, compatíveis com
 PostgreSQL e com H2 em modo PostgreSQL, sem índice sobre expressão
 (ADR 0007). Migration aplicada nunca é editada.
 
+Toda migration tem script de rollback em `db/rollback`, com o mesmo nome
+mais `_rollback_plan`, que não é executado pelo Flyway (ADR 0011).
+
 ## 5. Critérios de aceite
 1. Criar colaborador retorna 201 e, após a publicação, existe uma linha em
    `employee_events` com `EmployeeCreatedEvent`.
