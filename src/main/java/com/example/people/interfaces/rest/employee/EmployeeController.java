@@ -3,6 +3,7 @@ package com.example.people.interfaces.rest.employee;
 import com.example.people.application.employee.CreateEmployeeUseCase;
 import com.example.people.application.employee.EmployeeResult;
 import com.example.people.application.employee.GetEmployeeUseCase;
+import com.example.people.application.employee.InactivateEmployeeUseCase;
 import com.example.people.application.employee.ListEmployeesQuery;
 import com.example.people.application.employee.ListEmployeesUseCase;
 import com.example.people.application.employee.SearchEmployeesQuery;
@@ -11,6 +12,7 @@ import com.example.people.interfaces.rest.shared.PageResponse;
 import java.net.URI;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,13 +35,16 @@ public class EmployeeController {
     private final GetEmployeeUseCase getEmployee;
     private final ListEmployeesUseCase listEmployees;
     private final SearchEmployeesUseCase searchEmployees;
+    private final InactivateEmployeeUseCase inactivateEmployee;
 
     public EmployeeController(CreateEmployeeUseCase createEmployee, GetEmployeeUseCase getEmployee,
-            ListEmployeesUseCase listEmployees, SearchEmployeesUseCase searchEmployees) {
+            ListEmployeesUseCase listEmployees, SearchEmployeesUseCase searchEmployees,
+            InactivateEmployeeUseCase inactivateEmployee) {
         this.createEmployee = createEmployee;
         this.getEmployee = getEmployee;
         this.listEmployees = listEmployees;
         this.searchEmployees = searchEmployees;
+        this.inactivateEmployee = inactivateEmployee;
     }
 
     @PostMapping
@@ -55,6 +60,13 @@ public class EmployeeController {
     @GetMapping("/{id}")
     public EmployeeResponse get(@PathVariable UUID id) {
         return EmployeeResponse.from(getEmployee.execute(id));
+    }
+
+    /** Inativa (ADR 0004): 204 também para quem já estava inativo. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> inactivate(@PathVariable UUID id) {
+        inactivateEmployee.execute(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping

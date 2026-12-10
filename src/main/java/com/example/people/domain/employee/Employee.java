@@ -3,6 +3,7 @@ package com.example.people.domain.employee;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -42,6 +43,20 @@ public final class Employee {
     public static Employee restore(UUID id, EmployeeName name, Email email, UUID departmentId, UUID positionId,
             EmployeeStatus status, Instant createdAt) {
         return new Employee(id, name, email, departmentId, positionId, status, createdAt);
+    }
+
+    /**
+     * Inativa o colaborador (spec, regras 2 a 4). Quem já está inativo não
+     * muda: devolve vazio, e não há evento. Não existe o caminho de volta.
+     *
+     * @return o colaborador inativo, ou vazio se nada mudou
+     */
+    public Optional<Employee> inactivate() {
+        if (status == EmployeeStatus.INACTIVE) {
+            return Optional.empty();
+        }
+        return Optional.of(new Employee(id, name, email, departmentId, positionId, EmployeeStatus.INACTIVE,
+                createdAt));
     }
 
     public UUID id() {

@@ -2,6 +2,7 @@ package com.example.people.infrastructure.messaging;
 
 import com.example.people.application.employee.EmployeeEventMessage;
 import com.example.people.domain.employee.EmployeeCreatedEvent;
+import com.example.people.domain.employee.EmployeeStatusChangedEvent;
 import com.example.people.domain.shared.DomainEvent;
 import java.time.Instant;
 import java.util.UUID;
@@ -30,6 +31,8 @@ public class EventEnvelopeCodec {
         Object data = switch (event) {
             case EmployeeCreatedEvent created -> new EmployeeCreatedData(created.employeeId(),
                     created.departmentId(), created.positionId(), created.status().name());
+            case EmployeeStatusChangedEvent changed -> new EmployeeStatusChangedData(changed.employeeId(),
+                    changed.previousStatus().name(), changed.newStatus().name());
             default -> throw new IllegalArgumentException("Unsupported event type: " + event.type());
         };
         return mapper.writeValueAsString(
@@ -52,6 +55,13 @@ public class EventEnvelopeCodec {
         if (EmployeeCreatedEvent.TYPE.equals(envelope.type())) {
             return message(envelope, null, data.status());
         }
+        if (EmployeeStatusChangedEvent.TYPE.equals(envelope.type())) {
+            if (data.previousStatus() == null) {
+                throw new InvalidEventException("Event data is missing previousStatus: eventId="
+                        + envelope.eventId());
+            }
+            return message(envelope, data.previousStatus(), data.newStatus());
+        }
         throw new InvalidEventException("Unknown event type: " + envelope.type());
     }
 
@@ -70,9 +80,12 @@ public class EventEnvelopeCodec {
     record EmployeeCreatedData(UUID employeeId, UUID departmentId, UUID positionId, String status) {
     }
 
+    record EmployeeStatusChangedData(UUID employeeId, String previousStatus, String newStatus) {
+    }
+
     record IncomingEnvelope(UUID eventId, String type, Integer version, Instant occurredAt, IncomingData data) {
     }
 
-    record IncomingData(UUID employeeId, String status) {
+    record IncomingData(UUID employeeId, String status, String previousStatus, String newStatus) {
     }
 }

@@ -2,7 +2,10 @@ package com.example.people.interfaces.rest.employee;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -14,6 +17,7 @@ import com.example.people.application.employee.CreateEmployeeCommand;
 import com.example.people.application.employee.CreateEmployeeUseCase;
 import com.example.people.application.employee.EmployeeResult;
 import com.example.people.application.employee.GetEmployeeUseCase;
+import com.example.people.application.employee.InactivateEmployeeUseCase;
 import com.example.people.application.employee.ListEmployeesQuery;
 import com.example.people.application.employee.ListEmployeesUseCase;
 import com.example.people.application.employee.SearchEmployeesQuery;
@@ -59,6 +63,34 @@ class EmployeeControllerTest {
 
     @MockitoBean
     private SearchEmployeesUseCase searchEmployees;
+
+    @MockitoBean
+    private InactivateEmployeeUseCase inactivateEmployee;
+
+    @Test
+    void deleteReturns204WithoutBody() throws Exception {
+        mvc.perform(delete("/api/v1/employees/{id}", ID))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+        verify(inactivateEmployee).execute(ID);
+    }
+
+    @Test
+    void deleteMissingReturns404() throws Exception {
+        doThrow(EmployeeErrors.notFound()).when(inactivateEmployee).execute(ID);
+
+        mvc.perform(delete("/api/v1/employees/{id}", ID))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("EMPLOYEE_NOT_FOUND"));
+    }
+
+    @Test
+    void deleteWithIdThatIsNotUuidReturns400() throws Exception {
+        mvc.perform(delete("/api/v1/employees/{id}", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+    }
 
     @Test
     void createReturns201WithLocationAndBody() throws Exception {

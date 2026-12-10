@@ -43,7 +43,8 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 - [x] Extrair a skill `domain-event`
 
 ### 5. Inativação e EmployeeStatusChangedEvent, com a skill `domain-event`
-- [ ] DELETE como inativação e evento
+- [x] DELETE como inativação e evento
+  (skills `new-use-case` e `domain-event`; ADR 0015)
 - [ ] Ajustar a skill
 
 ### 6. Entrega

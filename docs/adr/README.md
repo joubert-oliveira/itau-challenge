@@ -19,6 +19,7 @@ se a decisão mudar, crie uma nova e marque a antiga como "Substituída por NNNN
 | [0012](0012-referencia-inexistente-422.md) | Referência inexistente responde 422 | Aceita |
 | [0013](0013-logs-sem-valores-do-banco.md) | Logs sem valores do banco | Aceita |
 | [0014](0014-publicacao-e-consumo-de-eventos.md) | Detalhes da publicação e do consumo de eventos | Aceita |
+| [0015](0015-trava-na-inativacao.md) | Trava de linha na inativação | Aceita |
 
 ## Modelo
 
