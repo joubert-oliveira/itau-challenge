@@ -22,11 +22,12 @@ Fonte da verdade do comportamento. Decisões e motivos em `docs/adr/`.
 |---|---|
 | id | UUID gerado no domínio |
 | title | obrigatório, até 100 caracteres |
-| level | `JUNIOR`, `PLENO` ou `SENIOR` |
+| level | obrigatório: `JUNIOR`, `PLENO` ou `SENIOR`; aceito sem diferenciar maiúsculas e sem espaços nas pontas, guardado e devolvido em maiúsculas |
 | createdAt | definido pelo serviço, UTC |
 
 O par `title` + `level` é único, com o título comparado ignorando maiúsculas.
-O título é guardado como informado.
+O título é guardado como informado. O mesmo título pode existir em níveis
+diferentes ("Analista" `JUNIOR` e "Analista" `PLENO`).
 
 ### Employee (agregado principal)
 | Campo | Regra |
@@ -91,10 +92,22 @@ Resposta:
 { "title": "Analista", "level": "PLENO" }
 ```
 - 201 com o cargo e header `Location` (`/api/v1/positions/{id}`).
-- 400 campo inválido. 409 cargo já existe.
+- 400 campo inválido, inclusive nível fora da lista. 409 mesmo título e
+  nível já existem.
+
+Resposta:
+```json
+{
+  "id": "uuid",
+  "title": "Analista",
+  "level": "PLENO",
+  "createdAt": "2026-12-10T12:00:00Z"
+}
+```
 
 ### GET /api/v1/positions/{id}
-- 200 com o cargo. 404 se não existe. 400 se `{id}` não é UUID.
+- 200 com o cargo (mesmo formato do POST). 404 se não existe. 400 se `{id}`
+  não é UUID.
 
 ### POST /api/v1/employees
 ```json
@@ -163,6 +176,8 @@ Query: `department` (obrigatório), `status` (opcional), `page`, `size`.
 | `DEPARTMENT_NAME_TAKEN` | 409 | nome de departamento já existe |
 | `DEPARTMENT_COST_CENTER_TAKEN` | 409 | centro de custo já existe |
 | `DEPARTMENT_NOT_FOUND` | 404 | departamento não existe |
+| `POSITION_ALREADY_EXISTS` | 409 | cargo com o mesmo título (ignorando maiúsculas) e nível já existe |
+| `POSITION_NOT_FOUND` | 404 | cargo não existe |
 | `INTERNAL_ERROR` | 500 | erro inesperado |
 
 Cada recurso novo acrescenta seus códigos nesta tabela.

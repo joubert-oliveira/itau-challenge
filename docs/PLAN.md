@@ -32,7 +32,7 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 - [x] Extrair a skill `new-use-case` do padrão aprovado (PR #3 aprovado)
 
 ### 3. Position, com a skill `new-use-case`
-- [ ] Usar a skill e registrar o que ela errou
+- [x] Usar a skill e registrar o que ela errou (AI_USAGE.md, seção 5)
 - [ ] Ajustar a skill (AI_USAGE.md, seção 5)
 
 ### 4. Employee e EmployeeCreatedEvent

@@ -7,6 +7,10 @@ import com.example.people.domain.department.CostCenterCode;
 import com.example.people.domain.department.Department;
 import com.example.people.domain.department.DepartmentName;
 import com.example.people.domain.department.DepartmentRepository;
+import com.example.people.domain.position.Position;
+import com.example.people.domain.position.PositionLevel;
+import com.example.people.domain.position.PositionRepository;
+import com.example.people.domain.position.PositionTitle;
 import com.example.people.domain.shared.AlreadyExistsException;
 import java.io.IOException;
 import java.net.URI;
@@ -39,6 +43,9 @@ class StandaloneProfileTest {
     @Autowired
     private DepartmentRepository departments;
 
+    @Autowired
+    private PositionRepository positions;
+
     @LocalServerPort
     private int port;
 
@@ -51,7 +58,7 @@ class StandaloneProfileTest {
 
     /** O H2 escreve o nome da constraint de outro jeito; a tradução em 409 precisa valer igual. */
     @Test
-    void constraintViolationBecomesDomainErrorOnH2() {
+    void departmentConstraintsBecomeDomainErrorsOnH2() {
         Clock clock = Clock.systemUTC();
         departments.save(Department.create(new DepartmentName("Standalone"), new CostCenterCode("SA1"), clock));
         Department sameName = Department.create(new DepartmentName("STANDALONE"), new CostCenterCode("SA2"), clock);
@@ -63,6 +70,17 @@ class StandaloneProfileTest {
         assertThatThrownBy(() -> departments.save(sameCode))
                 .isInstanceOfSatisfying(AlreadyExistsException.class,
                         e -> assertThat(e.code()).isEqualTo("DEPARTMENT_COST_CENTER_TAKEN"));
+    }
+
+    @Test
+    void positionConstraintBecomesDomainErrorOnH2() {
+        Clock clock = Clock.systemUTC();
+        positions.save(Position.create(new PositionTitle("Standalone"), PositionLevel.PLENO, clock));
+        Position sameTitleAndLevel = Position.create(new PositionTitle("STANDALONE"), PositionLevel.PLENO, clock);
+
+        assertThatThrownBy(() -> positions.save(sameTitleAndLevel))
+                .isInstanceOfSatisfying(AlreadyExistsException.class,
+                        e -> assertThat(e.code()).isEqualTo("POSITION_ALREADY_EXISTS"));
     }
 
     @Test
