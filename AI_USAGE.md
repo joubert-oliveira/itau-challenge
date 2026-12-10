@@ -56,6 +56,15 @@ Quando cada skill foi criada:
 | 25 | `status`, `page` e `size` inválidos | 400 `INVALID_FIELD`, sem ajuste silencioso; `status` sem diferenciar maiúsculas | Aceito | O cliente vê o erro em vez de receber outra página | spec §2 |
 | 26 | Fase 4 em dois PRs | Employee agora; outbox, evento e consumidores no seguinte | Aceito | PRs revisáveis; o PLAN já separava os itens | PLAN |
 | 27 | Dados pessoais em log de erro | Constraint sem tradução sem a causa original. Ao rodar os testes, o agente achou um segundo vazamento: o Hibernate loga a mensagem do banco, com o e-mail, em toda violação; logger desligado | Aceito (o segundo ponto entrou na mesma decisão) | ADR 0005 valia só no papel para o log do Hibernate | ADR 0013 |
+| 28 | Várias instâncias lendo o outbox | Sem trava; duplicata tolerada pelos consumidores (sem confirmação do `SKIP LOCKED` no H2) | Aceito | Duplicar é aceitável, perder não | ADR 0014 |
+| 29 | Kafka fora ao publicar | Lote de 100 a cada 1 s; para na primeira falha; timeouts do produtor de 5 a 10 s | Aceito | Mantém a ordem por colaborador | ADR 0014 |
+| 30 | Formato da mensagem | Envelope JSON como texto, chave employeeId, mesmo texto no Spring Events | Aceito | Um formato para os dois consumidores | spec §3 |
+| 31 | Histórico da criação | `previous_status` nulo, `new_status` = ACTIVE; consulta + constraint para repetidos | Aceito | Sem inventar status anterior | spec §3 |
+| 32 | Retentativas e DLQ | 3 no total, 1 s; ilegível direto para a DLQ; tópicos com 3 partições | Aceito | Retentar ilegível não muda o resultado | ADR 0014 |
+| 33 | Log estruturado | Pares chave-valor do SLF4J + JSON ECS do Boot no perfil `app` (o agente disse não ter certeza do suporte e conferiu na classe e num teste) | Aceito | Sem dependência nova | ADR 0014 |
+| 34 | Teste do Kafka fora | Pausar o container num contexto próprio | Aceito | Prova o comportamento real | `KafkaOutageIntegrationTest` |
+| 35 | Teste do consumidor falhando | Mock do consumidor de histórico, contexto próprio | Aceito | Conta as 3 tentativas e lê a DLQ | `ConsumerFailureIntegrationTest` |
+| 36 | Limpeza do outbox | Fora desta entrega, como limitação documentada | Aceito | Fora do escopo do enunciado | ADR 0014 |
 
 ## 4. Intervenções (mínimo 5)
 

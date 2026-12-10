@@ -38,7 +38,8 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 ### 4. Employee e EmployeeCreatedEvent
 - [x] Criação, listagem e busca com a skill `new-use-case`
   (sem o evento, que entra com o outbox; ADRs 0012 e 0013)
-- [ ] Outbox, `EventPublisher` (Kafka e Spring Events), consumidores
+- [x] Outbox, `EventPublisher` (Kafka e Spring Events), consumidores
+  (feito à mão, sem skill; ADR 0014)
 - [ ] Extrair a skill `domain-event`
 
 ### 5. Inativação e EmployeeStatusChangedEvent, com a skill `domain-event`

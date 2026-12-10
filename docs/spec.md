@@ -229,28 +229,38 @@ Envelope:
 ```
 - Sem nome nem e-mail no evento.
 - Mudança de formato só adiciona campos; quebra exige nova `version`.
+  Consumidores ignoram campos desconhecidos.
+- `data` do `EmployeeCreatedEvent`:
+  `{ "employeeId": "uuid", "departmentId": "uuid", "positionId": "uuid", "status": "ACTIVE" }`.
 
 ### Publicação (outbox)
 1. O caso de uso salva o colaborador e grava o evento na tabela `outbox`
    na mesma transação. `outbox.id` é o próprio `eventId`.
-2. Um publicador agendado lê os pendentes ordenados por `occurred_at` e
-   depois `id`, publica pela interface `EventPublisher` e marca
-   `published_at`.
+2. Um publicador agendado (a cada 1 s, lotes de até 100) lê os pendentes
+   ordenados por `occurred_at` e depois `id`, publica pela interface
+   `EventPublisher` e marca `published_at` depois da confirmação. Na
+   primeira falha, o lote para e a próxima rodada recomeça do mesmo
+   evento (ADR 0014).
 3. Implementações de `EventPublisher`:
-   - perfil `app`: Kafka, tópico `people.employee`, chave = employeeId;
-   - perfil `standalone`: Spring Events com `@Async`.
+   - perfil `app`: Kafka, tópico `people.employee`, chave = employeeId,
+     valor = envelope JSON;
+   - perfil `standalone`: Spring Events com `@Async`, com o mesmo envelope.
+4. Com várias instâncias, um evento pode ser publicado mais de uma vez
+   (nunca perdido). Eventos publicados não são apagados (ADR 0014).
 
 ### Consumidores
 | Consumidor | Grupo Kafka | Faz | Repetição |
 |---|---|---|---|
-| Log | `people-audit-log` | log estruturado com eventId, type, employeeId | logar duas vezes é aceitável |
-| Histórico | `people-employee-history` | grava linha em `employee_events` | `event_id` único: repetido é ignorado |
+| Log | `people-audit-log` | log estruturado com eventId, eventType, employeeId (JSON ECS no perfil `app`) | logar duas vezes é aceitável |
+| Histórico | `people-employee-history` | grava linha em `employee_events`; na criação, `previous_status` nulo e `new_status` = status inicial | `event_id` único: repetido é ignorado |
 
 - A lógica do consumidor fica na aplicação; Kafka e Spring Events são só
   adaptadores de entrada que a chamam.
 - Falha (ADR 0008):
-  - Kafka: 3 tentativas com espera fixa, depois `people.employee.dlq`
-    (mesma chave) e log de erro só com ids. Reprocessamento manual.
+  - Kafka: 3 tentativas no total, com 1 s entre elas, depois
+    `people.employee.dlq` (mesma chave) e log de erro só com ids.
+    Mensagem ilegível (JSON inválido, campo faltando, `type` ou status
+    desconhecido) vai direto para a DLQ. Reprocessamento manual (ADR 0014).
   - Spring Events (standalone): só log de erro, sem nova tentativa.
 
 ## 4. Tabelas
@@ -259,7 +269,7 @@ Envelope:
 | departments | id, name, name_key (único), cost_center_code (único), created_at |
 | positions | id, title, title_key, level, created_at; (title_key, level) único |
 | employees | id, name, name_key (ordenação), email (único), department_id (FK), position_id (FK), status, created_at |
-| outbox | id (= eventId), aggregate_id, event_type, payload (texto JSON), occurred_at, published_at |
+| outbox | id (= eventId), aggregate_id, event_type, payload (texto JSON, até 4000), occurred_at, published_at (nulo = pendente) |
 | employee_events | id, event_id (único), employee_id, event_type, previous_status, new_status, occurred_at, recorded_at |
 
 Migrations Flyway em `src/main/resources/db/migration`, compatíveis com

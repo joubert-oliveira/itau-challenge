@@ -181,6 +181,29 @@ caixa (`"rh"`) devolve `409`:
 }
 ```
 
+## Eventos
+
+Criar um colaborador grava um `EmployeeCreatedEvent` no outbox, na mesma
+transação ([spec, seção 3](docs/spec.md#3-eventos)). Um publicador
+agendado o envia, a cada 1 s:
+
+| Perfil | Publicação | Consumidores |
+|---|---|---|
+| `app` | Kafka, tópico `people.employee`, chave = employeeId | grupos `people-audit-log` e `people-employee-history`; falha: 3 tentativas e `people.employee.dlq` |
+| `standalone` | Spring Events `@Async` | os mesmos dois, na própria aplicação; falha só gera log |
+
+Para ver o resultado:
+
+- Log: uma linha `Employee event received` com `eventId`, `eventType` e
+  `employeeId`. No perfil `app`, sai em JSON (ECS).
+- Histórico: `SELECT * FROM employee_events WHERE employee_id = '<id>';`
+- Outbox: `published_at` nulo indica evento ainda pendente.
+
+Configuração (em `application.yaml`): `people.outbox.publish-interval-ms`,
+`people.outbox.batch-size` e `people.kafka.retry-interval-ms`.
+Detalhes e limites (sem limpeza do outbox, duplicata com várias instâncias)
+na [ADR 0014](docs/adr/0014-publicacao-e-consumo-de-eventos.md).
+
 ## Problemas comuns
 
 **Testcontainers não encontra o Docker no Windows** ("Could not find a valid
