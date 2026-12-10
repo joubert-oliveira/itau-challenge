@@ -67,6 +67,9 @@ Quando cada skill foi criada:
 | 34 | Teste do Kafka fora | Pausar o container num contexto próprio | Aceito | Prova o comportamento real | `KafkaOutageIntegrationTest` |
 | 35 | Teste do consumidor falhando | Mock do consumidor de histórico, contexto próprio | Aceito | Conta as 3 tentativas e lê a DLQ | `ConsumerFailureIntegrationTest` |
 | 36 | Limpeza do outbox | Fora desta entrega, como limitação documentada | Aceito | Fora do escopo do enunciado | ADR 0014 |
+| 37 | Dois DELETE simultâneos | Trava de linha na leitura (`FOR UPDATE`), regra no domínio | Aceito | Sem migration nem erro novo; teste com 8 pedidos falha sem a trava | ADR 0015 |
+| 38 | Data da inativação no colaborador | Não criar; fica no histórico | Aceito | Não inventar campo fora do enunciado | spec §1 |
+| 39 | E-mail de inativo | Continua único (409) | Aceito | Liberar mexeria na ADR 0007 sem reativação | spec §1 |
 
 ## 4. Intervenções (mínimo 5)
 
@@ -156,6 +159,25 @@ Quando cada skill foi criada:
   (publicar fora do outbox, `@Transactional` no consumidor, perfil do
   `@KafkaListener`, mock em contexto compartilhado, log JSON,
   `UUID.compareTo`).
+- Primeiro uso, `EmployeeStatusChangedEvent` (PR da fase 5), junto com o
+  quarto uso da `new-use-case`:
+  - Acertou: o passo 0 viu que a spec define quando o evento sai e quando
+    não sai, e o `data`; o codec, os consumidores e os testes ponta a
+    ponta seguiram o exemplo sem mudar outbox, relay nem `KafkaConfig`.
+    Nenhum consumidor precisou mudar: o histórico já tratava
+    `previousStatus`.
+  - Faltou:
+    1. Evento de **mudança de estado**: a skill só mostra evento de
+       criação (`append` depois do `save`). Não orienta o método de
+       transição na entidade (`inactivate()` devolvendo vazio quando nada
+       muda) nem a validação "status anterior diferente do novo" no evento.
+    2. Concorrência: nada sobre dois pedidos gerarem dois eventos; a trava
+       (ADR 0015) foi decidida no passo 0 da fase, não pela skill.
+    3. Teste de "não gera evento": a skill só cita o sentinela; contar o
+       evento no outbox, que é síncrono, é mais simples e determinístico.
+    4. (`new-use-case`) Atualização de registro existente: o `Persistable`
+       com `isNew = true` faria INSERT; foi preciso `markNotNew()` antes do
+       `saveAndFlush`. E o endpoint DELETE (204 sem corpo) não tem exemplo.
 - Versão final:
 - Por quê:
 

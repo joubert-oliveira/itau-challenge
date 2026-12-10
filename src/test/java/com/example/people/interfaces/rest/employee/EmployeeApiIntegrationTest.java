@@ -114,6 +114,39 @@ class EmployeeApiIntegrationTest {
     }
 
     @Test
+    void deleteInactivatesAndCanBeRepeated() throws Exception {
+        HttpResponse<String> created = createEmployee("Ana Teste", uniqueEmail(), departmentId, positionId);
+        URI location = URI.create(created.headers().firstValue("Location").orElseThrow());
+
+        assertThat(delete(location).statusCode()).isEqualTo(204);
+        HttpResponse<String> read = get(location);
+        assertThat((String) JsonPath.read(read.body(), "$.status")).isEqualTo("INACTIVE");
+
+        // regra 3: inativar de novo não muda nada e responde 204
+        assertThat(delete(location).statusCode()).isEqualTo(204);
+        assertThat(get(location).body()).isEqualTo(read.body());
+    }
+
+    @Test
+    void deleteUnknownReturns404() throws Exception {
+        HttpResponse<String> response = delete(url("/api/v1/employees/" + UUID.randomUUID()));
+
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat((String) JsonPath.read(response.body(), "$.code")).isEqualTo("EMPLOYEE_NOT_FOUND");
+    }
+
+    @Test
+    void emailOfInactiveEmployeeStaysTaken() throws Exception {
+        String email = uniqueEmail();
+        HttpResponse<String> created = createEmployee("Ana Teste", email, departmentId, positionId);
+        delete(URI.create(created.headers().firstValue("Location").orElseThrow()));
+
+        HttpResponse<String> again = createEmployee("Ana Teste", email, departmentId, positionId);
+
+        assertThat(again.statusCode()).isEqualTo(409);
+    }
+
+    @Test
     void searchFindsByDepartmentNameIgnoringCaseSortedByName() throws Exception {
         createEmployee("bruno Teste", uniqueEmail(), departmentId, positionId);
         createEmployee("Ana Teste", uniqueEmail(), departmentId, positionId);
@@ -178,6 +211,10 @@ class EmployeeApiIntegrationTest {
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> delete(URI uri) throws IOException, InterruptedException {
+        return http.send(HttpRequest.newBuilder(uri).DELETE().build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> get(URI uri) throws IOException, InterruptedException {

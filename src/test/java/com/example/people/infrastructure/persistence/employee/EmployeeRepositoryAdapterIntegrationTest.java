@@ -82,6 +82,19 @@ class EmployeeRepositoryAdapterIntegrationTest {
     }
 
     @Test
+    void updatePersistsNewStatus() {
+        Employee employee = newEmployee("Ana Teste");
+        repository.save(employee);
+
+        repository.update(employee.inactivate().orElseThrow());
+
+        assertThat(repository.findById(employee.id())).hasValueSatisfying(found -> {
+            assertThat(found.status()).isEqualTo(EmployeeStatus.INACTIVE);
+            assertThat(found.email()).isEqualTo(employee.email());
+        });
+    }
+
+    @Test
     void findsNothingForUnknownId() {
         assertThat(repository.findById(UUID.randomUUID())).isEmpty();
     }

@@ -53,6 +53,30 @@ class EmployeeTest {
     }
 
     @Test
+    void inactivateTurnsActiveIntoInactiveKeepingTheRest() {
+        Employee active = Employee.create(name, email, DEPARTMENT_ID, POSITION_ID, CLOCK);
+
+        assertThat(active.inactivate()).hasValueSatisfying(inactive -> {
+            assertThat(inactive.status()).isEqualTo(EmployeeStatus.INACTIVE);
+            assertThat(inactive.id()).isEqualTo(active.id());
+            assertThat(inactive.name()).isEqualTo(name);
+            assertThat(inactive.email()).isEqualTo(email);
+            assertThat(inactive.departmentId()).isEqualTo(DEPARTMENT_ID);
+            assertThat(inactive.positionId()).isEqualTo(POSITION_ID);
+            assertThat(inactive.createdAt()).isEqualTo(NOW);
+        });
+        assertThat(active.status()).isEqualTo(EmployeeStatus.ACTIVE);
+    }
+
+    @Test
+    void inactivatingInactiveChangesNothing() {
+        Employee inactive = Employee.restore(UUID.randomUUID(), name, email, DEPARTMENT_ID, POSITION_ID,
+                EmployeeStatus.INACTIVE, NOW);
+
+        assertThat(inactive.inactivate()).isEmpty();
+    }
+
+    @Test
     void rejectsMissingParts() {
         assertThatNullPointerException()
                 .isThrownBy(() -> Employee.create(name, email, null, POSITION_ID, CLOCK));

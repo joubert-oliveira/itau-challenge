@@ -48,6 +48,10 @@ Value objects: `Email`, `CostCenterCode`, `EmployeeStatus`, `PositionLevel`.
 3. Inativar quem já está `INACTIVE` não muda nada e não gera evento (resposta 204).
 4. Não existe reativação.
 5. Colaborador nunca é apagado do banco.
+6. O e-mail de um colaborador inativo continua ocupado: cadastrar outro com
+   o mesmo e-mail responde 409.
+7. A data da inativação não fica no colaborador; está no histórico
+   (`occurred_at` do `EmployeeStatusChangedEvent`).
 
 ### Unicidade (ADR 0007)
 Verificada por serviço de domínio (mensagem clara ao usuário) e garantida por
@@ -164,8 +168,11 @@ Query: `department` (obrigatório), `status` (opcional), `page`, `size`.
 
 ### DELETE /api/v1/employees/{id}
 - Inativa o colaborador (não apaga).
-- 204. 404 se não existe. 400 se `{id}` não é UUID.
+- 204, sem corpo, também quando já estava inativo. 404 se não existe
+  (`EMPLOYEE_NOT_FOUND`). 400 se `{id}` não é UUID.
 - Gera `EmployeeStatusChangedEvent` quando o status muda.
+- Pedidos simultâneos no mesmo colaborador geram um evento só: a linha é
+  lida com trava (ADR 0015).
 
 ### Formato de página
 ```json
@@ -232,6 +239,8 @@ Envelope:
   Consumidores ignoram campos desconhecidos.
 - `data` do `EmployeeCreatedEvent`:
   `{ "employeeId": "uuid", "departmentId": "uuid", "positionId": "uuid", "status": "ACTIVE" }`.
+- `data` do `EmployeeStatusChangedEvent`:
+  `{ "employeeId": "uuid", "previousStatus": "ACTIVE", "newStatus": "INACTIVE" }`.
 
 ### Publicação (outbox)
 1. O caso de uso salva o colaborador e grava o evento na tabela `outbox`

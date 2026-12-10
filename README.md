@@ -153,6 +153,12 @@ curl -i -X POST http://localhost:8080/api/v1/employees \
 
 Departamento ou cargo inexistente devolve `422`, com `field` dizendo qual.
 
+Inativar (o registro nunca é apagado; repetir também responde `204`):
+
+```bash
+curl -i -X DELETE http://localhost:8080/api/v1/employees/<id>
+```
+
 Listar (ordem por nome; `status`, `page` e `size` opcionais, `size` até 100)
 e buscar pelo nome do departamento, sem diferenciar maiúsculas:
 
@@ -183,8 +189,8 @@ caixa (`"rh"`) devolve `409`:
 
 ## Eventos
 
-Criar um colaborador grava um `EmployeeCreatedEvent` no outbox, na mesma
-transação ([spec, seção 3](docs/spec.md#3-eventos)). Um publicador
+Criar um colaborador grava um `EmployeeCreatedEvent` no outbox, e inativar
+grava um `EmployeeStatusChangedEvent`, sempre na mesma transação ([spec, seção 3](docs/spec.md#3-eventos)). Um publicador
 agendado o envia, a cada 1 s:
 
 | Perfil | Publicação | Consumidores |

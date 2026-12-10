@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.example.people.EmployeeFixture;
 import com.example.people.IntegrationTest;
 import com.example.people.application.employee.EmployeeResult;
+import com.example.people.application.employee.InactivateEmployeeUseCase;
 import com.example.people.domain.employee.EmployeeCreatedEvent;
 import com.example.people.domain.employee.EmployeeStatus;
 import java.time.Duration;
@@ -62,6 +63,33 @@ class EmployeeEventsIntegrationTest {
     }
 
     @Test
+    void inactivationIsRecordedOnce() {
+        EmployeeResult employee = EmployeeFixture.createEmployee(context);
+        InactivateEmployeeUseCase inactivate = context.getBean(InactivateEmployeeUseCase.class);
+
+        inactivate.execute(employee.id());
+        inactivate.execute(employee.id());
+
+        // spec, critério de aceite 3: a segunda inativação não gera evento
+        assertThat(statusChangedInOutbox(employee.id())).isEqualTo(1);
+        // spec, critério de aceite 2
+        await().atMost(TIMEOUT).until(() -> historyRows(employee.id()) == 2);
+        Map<String, Object> row = jdbc.queryForMap("SELECT previous_status, new_status FROM employee_events"
+                + " WHERE employee_id = ? AND event_type = 'EmployeeStatusChangedEvent'", employee.id());
+        assertThat(row).containsEntry("previous_status", "ACTIVE").containsEntry("new_status", "INACTIVE");
+    }
+
+    @Test
+    void concurrentInactivationsGenerateOneEvent() throws Exception {
+        EmployeeResult employee = EmployeeFixture.createEmployee(context);
+
+        Concurrently.run(8, () -> context.getBean(InactivateEmployeeUseCase.class).execute(employee.id()));
+
+        // ADR 0015: a trava na leitura serializa os pedidos
+        assertThat(statusChangedInOutbox(employee.id())).isEqualTo(1);
+    }
+
+    @Test
     void sameEventDeliveredTwiceIsRecordedOnce() {
         UUID employeeId = UUID.randomUUID();
         String duplicate = payload(employeeId);
@@ -81,6 +109,11 @@ class EmployeeEventsIntegrationTest {
     private String payload(UUID employeeId) {
         return codec.write(new EmployeeCreatedEvent(UUID.randomUUID(), Instant.now(), employeeId, UUID.randomUUID(),
                 UUID.randomUUID(), EmployeeStatus.ACTIVE));
+    }
+
+    private int statusChangedInOutbox(UUID employeeId) {
+        return jdbc.queryForObject("SELECT count(*) FROM outbox WHERE aggregate_id = ?"
+                + " AND event_type = 'EmployeeStatusChangedEvent'", Integer.class, employeeId);
     }
 
     private int historyRows(UUID employeeId) {

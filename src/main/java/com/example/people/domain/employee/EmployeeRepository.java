@@ -20,6 +20,15 @@ public interface EmployeeRepository {
 
     Optional<Employee> findById(UUID id);
 
+    /**
+     * Lê travando a linha até o fim da transação (ADR 0015): outra
+     * transação que pedir o mesmo colaborador espera. Exige transação ativa.
+     */
+    Optional<Employee> findByIdForUpdate(UUID id);
+
+    /** Grava a nova situação de um colaborador que já existe. */
+    void update(Employee employee);
+
     boolean existsByEmail(Email email);
 
     /**

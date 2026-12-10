@@ -55,6 +55,19 @@ class EmployeeRepositoryAdapter implements EmployeeRepository {
     }
 
     @Override
+    public Optional<Employee> findByIdForUpdate(UUID id) {
+        return jpaRepository.findByIdForUpdate(id).map(EmployeeJpaEntity::toDomain);
+    }
+
+    @Override
+    public void update(Employee employee) {
+        EmployeeJpaEntity entity = EmployeeJpaEntity.from(employee);
+        // linha já existe: merge em vez de INSERT
+        entity.markNotNew();
+        jpaRepository.saveAndFlush(entity);
+    }
+
+    @Override
     public boolean existsByEmail(Email email) {
         return jpaRepository.existsByEmail(email.value());
     }

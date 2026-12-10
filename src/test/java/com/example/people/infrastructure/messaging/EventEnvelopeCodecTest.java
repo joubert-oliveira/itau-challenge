@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.example.people.application.employee.EmployeeEventMessage;
 import com.example.people.domain.employee.EmployeeCreatedEvent;
 import com.example.people.domain.employee.EmployeeStatus;
+import com.example.people.domain.employee.EmployeeStatusChangedEvent;
 import com.example.people.domain.shared.DomainEvent;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
@@ -47,6 +48,34 @@ class EventEnvelopeCodecTest {
 
         assertThat(message).isEqualTo(new EmployeeEventMessage(created.eventId(), "EmployeeCreatedEvent", OCCURRED,
                 created.employeeId(), null, "ACTIVE"));
+    }
+
+    @Test
+    void writesStatusChangedDataFromSpec() {
+        EmployeeStatusChangedEvent changed = new EmployeeStatusChangedEvent(UUID.randomUUID(), OCCURRED,
+                UUID.randomUUID(), EmployeeStatus.ACTIVE, EmployeeStatus.INACTIVE);
+
+        String json = codec.write(changed);
+
+        assertThat((String) JsonPath.read(json, "$.type")).isEqualTo("EmployeeStatusChangedEvent");
+        Map<String, Object> data = JsonPath.read(json, "$.data");
+        assertThat(data).containsOnly(
+                Map.entry("employeeId", changed.employeeId().toString()),
+                Map.entry("previousStatus", "ACTIVE"),
+                Map.entry("newStatus", "INACTIVE"));
+        assertThat(codec.read(json)).isEqualTo(new EmployeeEventMessage(changed.eventId(),
+                "EmployeeStatusChangedEvent", OCCURRED, changed.employeeId(), "ACTIVE", "INACTIVE"));
+    }
+
+    @Test
+    void statusChangedWithoutPreviousStatusIsUnreadable() {
+        String json = """
+                { "eventId": "%s", "type": "EmployeeStatusChangedEvent", "version": 1,
+                  "occurredAt": "2026-12-10T12:00:00Z",
+                  "data": { "employeeId": "%s", "newStatus": "INACTIVE" } }
+                """.formatted(UUID.randomUUID(), UUID.randomUUID());
+
+        assertThatThrownBy(() -> codec.read(json)).isInstanceOf(InvalidEventException.class);
     }
 
     @Test
