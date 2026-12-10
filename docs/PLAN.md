@@ -24,7 +24,7 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 - [x] Projeto Gradle com perfis `app` (padrão) e `standalone`
 - [x] ArchUnit, Checkstyle e JaCoCo (80%) falhando o build
 - [x] Tarefa `integrationTest` com Testcontainers
-- [ ] CI no GitHub Actions como check obrigatório (incluir no ruleset `main`)
+- [x] CI no GitHub Actions como check obrigatório (job `build` no ruleset `main`)
 
 ### 2. Department, sem skill
 - [ ] Caso de uso completo (domain → interfaces), testes e migration
