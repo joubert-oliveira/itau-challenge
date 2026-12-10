@@ -119,6 +119,7 @@ Quando cada skill foi criada:
 | 43 | Ordem de subida e dados | Healthcheck nos três serviços, app depois dos outros, volume nomeado | Aceito | `up --wait` só termina com tudo pronto | ADR 0016 |
 | 44 | Build da imagem | Compila dentro do Docker, jar em camadas, sem root | Aceito | Só Docker na máquina; camadas aceleram rebuild | ADR 0016 |
 | 45 | Prova contínua do critério 9 | CI sobe o compose e roda um teste de fumaça | Aceito | Sem isso, o compose quebra sem ninguém ver | ADR 0016 |
+| 46 | Verificação periódica das skills | Três opções: só conferência de referências no build; essa conferência mais um teste real com o agente, rodado à mão; ou o teste real mensal no CI | Só a conferência no build | Sem custo e roda sempre; o teste real fica como evolução | docs/skills/README.md |
 
 ## 4. Intervenções (mínimo 5)
 
@@ -348,20 +349,23 @@ Quando cada skill foi criada:
 - Salvaguardas testadas por sabotagem, não só confiadas: uma violação de
   Checkstyle quebrou o build; um rollback renomeado quebrou o teste de
   convenção; um `DELETE` removido do rollback quebrou o teste de execução;
-  a trava da inativação removida fez o teste de concorrência falhar.
+  a trava da inativação removida fez o teste de concorrência falhar; uma
+  referência quebrada numa skill fez o `SkillReferencesTest` falhar.
 - `ArchitectureRulesTest`: as regras do ArchUnit são testadas contra
   classes que as violam de propósito, para uma regra não parar de
   verificar sem ninguém perceber.
 - Dados pessoais: testes que capturam a saída e falham se o e-mail
   aparecer no log, no PostgreSQL e no H2.
-- Skills: a cada versão, um script conferiu que todo arquivo e teste
-  citado existe no repositório.
+- Skills: até a fase 5, um script rodado à mão conferia, a cada versão,
+  que todo arquivo e teste citado existia. Na fase 6 isso virou o
+  `SkillReferencesTest`, que roda em todo build e falha se uma skill
+  citar arquivo, método, teste ou ADR que não existe mais.
 - Critérios de aceite da spec com teste nomeado no PR (ex.: Kafka pausado
   no meio do teste, consumidor que sempre falha indo para a DLQ).
 - Li todo PR antes de mergear; o merge é bloqueado para o agente.
 
 ## 8. O que eu não deleguei, e por quê
-- Regras de negócio e decisões de desenho: todas as 45 da seção 3 foram
+- Regras de negócio e decisões de desenho: todas as 46 da seção 3 foram
   minhas, mesmo quando segui a recomendação. O enunciado é meu problema;
   o agente propõe, eu decido.
 - Merge: bloqueado no `settings.json`. É o último ponto em que eu olho o
@@ -404,8 +408,9 @@ Quando cada skill foi criada:
 - Colocaria o rollback de migration e o cuidado com dados pessoais em log
   já na fase 0. Os dois apareceram depois, e o segundo só porque o agente
   procurou o e-mail na saída dos testes.
-- Pediria a verificação periódica das skills antes da última fase. Hoje
-  ela depende de eu lembrar de rodar.
+- Pediria a verificação das skills antes da última fase. Até a fase 5 ela
+  dependia de eu lembrar de rodar o script, e o teste no build só veio no
+  fim.
 - Pensaria mais cedo no custo dos testes de integração: cada contexto
   Spring separado sobe containers novos, e a suíte foi ficando mais lenta
   a cada fase.

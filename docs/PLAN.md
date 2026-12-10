@@ -54,7 +54,8 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 - [x] README, diagrama da arquitetura
   (Mermaid: fluxo geral no README, um diagrama por fluxo em
   `docs/arquitetura.md`)
-- [ ] Verificação periódica das skills
+- [x] Verificação periódica das skills
+  (`SkillReferencesTest` no build; teste real com o agente fica como evolução)
 - [x] AI_USAGE.md e `docs/skills/README.md` completos
   (e sessões em `docs/ai-sessions/`; a seção de verificação das skills
   fecha com o item anterior)
