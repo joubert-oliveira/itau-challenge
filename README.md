@@ -63,6 +63,37 @@ integração e exige 80% de cobertura no total, somando os dois:
 
 Sem perfil informado, a aplicação usa o perfil `app`.
 
+### Docker Compose (PostgreSQL 18, Kafka e a aplicação)
+
+O banco padrão é o PostgreSQL (perfil `app`). Precisa só de Docker
+([ADR 0016](docs/adr/0016-execucao-com-docker-compose.md)).
+
+1. Crie um arquivo `.env` na raiz (o Git o ignora) com uma senha sua para
+   o banco:
+
+   ```
+   POSTGRES_PASSWORD=<sua senha>
+   ```
+
+2. Suba tudo; o `--wait` espera os três serviços ficarem saudáveis:
+
+   ```bash
+   docker compose up -d --build --wait
+   ```
+
+A API fica em http://localhost:8080. Só essa porta é exposta; banco e
+Kafka ficam na rede interna.
+
+| Para | Comando |
+|---|---|
+| Ver os logs da aplicação (JSON) | `docker compose logs -f app` |
+| Abrir o banco | `docker compose exec postgres psql -U people -d people` |
+| Parar, mantendo os dados | `docker compose down` |
+| Parar e apagar os dados | `docker compose down -v` |
+
+Sem o `.env`, o compose para antes de subir, com a mensagem
+"defina POSTGRES_PASSWORD no .env".
+
 ### Perfil `standalone` (sem containers)
 
 H2 em memória; os dados somem ao parar a aplicação.

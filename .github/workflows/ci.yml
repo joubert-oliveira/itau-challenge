@@ -33,6 +33,28 @@ jobs:
       - name: Build e testes
         run: ./gradlew build integrationTest jacocoTestCoverageVerification --console=plain
 
+      # Critério de aceite 9 (ADR 0016): a aplicação sobe com docker compose
+      # e atende como um cliente usaria. Senha aleatória, mascarada no log.
+      - name: Senha do banco para o compose
+        run: |
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Docker Compose
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Teste de fumaça no compose
+        run: bash scripts/compose-smoke.sh
+
+      - name: Logs do compose
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Derruba o compose
+        if: always()
+        run: docker compose down -v
+
       - name: Relatórios
         if: always()
         uses: actions/upload-artifact@v7

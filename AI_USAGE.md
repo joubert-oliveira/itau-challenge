@@ -113,6 +113,12 @@ Quando cada skill foi criada:
 | 37 | Dois DELETE simultâneos | Trava de linha na leitura (`FOR UPDATE`), regra no domínio | Aceito | Sem migration nem erro novo; teste com 8 pedidos falha sem a trava | ADR 0015 |
 | 38 | Data da inativação no colaborador | Não criar; fica no histórico | Aceito | Não inventar campo fora do enunciado | spec §1 |
 | 39 | E-mail de inativo | Continua único (409) | Aceito | Liberar mexeria na ADR 0007 sem reativação | spec §1 |
+| 40 | Senha do PostgreSQL no compose | Vem de `.env` fora do Git, sem valor padrão; o compose para sem ela | Aceito | Senha no código é proibida; custa um passo antes do `up` | ADR 0016 |
+| 41 | Imagem do Kafka no compose | `apache/kafka:4.4.0` (JVM), um nó KRaft | Aceito | Mesma versão dos testes, imagem padrão | ADR 0016 |
+| 42 | Portas expostas | Só a 8080; banco e Kafka na rede interna | Aceito | Menos portas abertas e um listener só no Kafka | ADR 0016 |
+| 43 | Ordem de subida e dados | Healthcheck nos três serviços, app depois dos outros, volume nomeado | Aceito | `up --wait` só termina com tudo pronto | ADR 0016 |
+| 44 | Build da imagem | Compila dentro do Docker, jar em camadas, sem root | Aceito | Só Docker na máquina; camadas aceleram rebuild | ADR 0016 |
+| 45 | Prova contínua do critério 9 | CI sobe o compose e roda um teste de fumaça | Aceito | Sem isso, o compose quebra sem ninguém ver | ADR 0016 |
 
 ## 4. Intervenções (mínimo 5)
 
@@ -355,7 +361,7 @@ Quando cada skill foi criada:
 - Li todo PR antes de mergear; o merge é bloqueado para o agente.
 
 ## 8. O que eu não deleguei, e por quê
-- Regras de negócio e decisões de desenho: todas as 39 da seção 3 foram
+- Regras de negócio e decisões de desenho: todas as 45 da seção 3 foram
   minhas, mesmo quando segui a recomendação. O enunciado é meu problema;
   o agente propõe, eu decido.
 - Merge: bloqueado no `settings.json`. É o último ponto em que eu olho o

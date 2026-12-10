@@ -300,7 +300,8 @@ mais `_rollback_plan`, que não é executado pelo Flyway (ADR 0011).
    quando o Kafka volta.
 7. O mesmo evento entregue duas vezes gera uma única linha no histórico.
 8. Uma classe do domain que importe Spring, JPA ou Jackson faz o build falhar.
-9. A aplicação sobe com `docker compose up` e com o perfil `standalone`.
+9. A aplicação sobe com `docker compose up` (com a senha do banco num
+   `.env`, ADR 0016) e com o perfil `standalone`.
 10. Id que não é UUID retorna 400.
 11. Com o consumidor de histórico falhando sempre, a mensagem vai para
     `people.employee.dlq` depois de 3 tentativas.
