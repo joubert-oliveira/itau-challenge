@@ -3,7 +3,11 @@
 Fase atual e próximos passos. Atualizado ao fim de cada fase.
 Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 
-## Fase atual: 6 — Entrega
+## Fase atual: concluído
+
+As fases 0 a 6 estão entregues. Próximos passos possíveis, fora do
+escopo desta entrega, estão nas ADRs 0014 (limpeza do outbox, várias
+instâncias) e em `docs/skills/README.md` (teste real das skills).
 
 ## Fases
 

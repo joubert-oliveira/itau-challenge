@@ -200,6 +200,20 @@ Quando cada skill foi criada:
 - O que mudei para que não acontecesse de novo: ADR 0013 e uma armadilha
   na skill `new-use-case`, para ninguém religar esse logger.
 
+### Intervenção 7: a sabotagem que não falhou
+- O que o agente fez: escreveu o teste que confere as referências das
+  skills e, para provar que funcionava, quebrou uma referência numa skill
+  real. O build continuou verde.
+- Como foi detectado: o próprio agente, porque a regra do projeto é que
+  toda salvaguarda é testada por sabotagem.
+- Como corrigi: o Gradle não sabia que o teste lê os arquivos das skills
+  e pulava a tarefa. As pastas das skills, das ADRs e dos rollbacks
+  passaram a ser entradas dos testes; a sabotagem seguinte fez o build
+  falhar.
+- O que mudei para que não acontecesse de novo: nada novo; foi a regra da
+  sabotagem que pegou. Sem ela, o teste de convenção dos rollbacks também
+  teria a mesma falha escondida.
+
 ## 5. Evolução das skills
 
 ### new-use-case
@@ -378,8 +392,9 @@ Quando cada skill foi criada:
   experiência com o que dá errado em produção.
 
 ## 9. Números
-- Tempo total aproximado: cerca de 9 horas, entre 09/12 e 10/12.
-  - Medido: 7,1 horas de sessão ativa com o agente de codificação, pela
+- Tempo total aproximado: cerca de 12 horas, entre 09/12 e 10/12, da
+  fase 0 ao fim da fase 6.
+  - Medido: 9,8 horas de sessão ativa com o agente de codificação, pela
     data e hora de cada mensagem nos registros locais do Claude Code.
     Intervalos de mais de 30 minutos sem mensagem contam como pausa e
     ficam de fora.
@@ -388,18 +403,18 @@ Quando cada skill foi criada:
 - % estimada de código escrito por agentes: praticamente todo, perto de
   100% do código e da maior parte da documentação. A minha parte foi
   decidir, revisar e corrigir o rumo.
-- Custo estimado: cerca de US$ 46 em preço de API, somando os dois
-  agentes, até o começo da fase 6 (10/12).
-  - Agente de codificação (Claude Code): cerca de US$ 31, medido.
+- Custo estimado: cerca de US$ 55 em preço de API, somando os dois
+  agentes, da fase 0 ao fim da fase 6.
+  - Agente de codificação (Claude Code): cerca de US$ 40, medido.
     - Como calculei: somei os tokens que cada resposta registra nas
       sessões locais (entrada, saída, gravação e leitura de cache) e
       multipliquei pela tabela de preços de cada modelo. Conferi o método
       numa sessão curta, em que o próprio Claude Code registra o custo:
       deu o mesmo valor.
-    - Quase tudo é Opus 5.5 (US$ 30,78). O resto são chamadas internas do
+    - Quase tudo é Opus 5.5 (US$ 39,48). O resto são chamadas internas do
       Claude Code em modelos Haiku (US$ 0,42).
-    - A maior parte vem da releitura do contexto em cache: 63 milhões de
-      tokens lidos do cache, contra 450 mil tokens gerados.
+    - A maior parte vem da releitura do contexto em cache: 89 milhões de
+      tokens lidos do cache, contra 555 mil tokens gerados.
   - Agente de contexto (Sonnet 5.5, no claude.ai): cerca de US$ 15. Seguindo o mesmo modelo de cálculo citado acima.
 
 ## 10. O que eu faria diferente
