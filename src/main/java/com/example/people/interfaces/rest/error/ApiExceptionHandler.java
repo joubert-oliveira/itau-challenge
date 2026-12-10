@@ -4,6 +4,7 @@ import com.example.people.domain.shared.AlreadyExistsException;
 import com.example.people.domain.shared.DomainException;
 import com.example.people.domain.shared.InvalidFieldException;
 import com.example.people.domain.shared.NotFoundException;
+import com.example.people.domain.shared.UnprocessableReferenceException;
 import java.net.URI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +37,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidFieldException.class)
     ResponseEntity<Object> handleInvalidField(InvalidFieldException exception, WebRequest request) {
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, exception, request);
+        problem.setProperty("field", exception.field());
+        return ResponseEntity.of(problem).build();
+    }
+
+    /** Referência a recurso inexistente, como um departmentId sem registro (ADR 0012). */
+    @ExceptionHandler(UnprocessableReferenceException.class)
+    ResponseEntity<Object> handleUnprocessableReference(UnprocessableReferenceException exception,
+            WebRequest request) {
+        ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, exception, request);
         problem.setProperty("field", exception.field());
         return ResponseEntity.of(problem).build();
     }

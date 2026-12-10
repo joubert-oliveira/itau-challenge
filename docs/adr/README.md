@@ -16,6 +16,8 @@ se a decisão mudar, crie uma nova e marque a antiga como "Substituída por NNNN
 | [0009](0009-erros-e-validacao.md) | Erros e validação | Aceita |
 | [0010](0010-pacotes-por-camada-e-funcionalidade.md) | Pacotes por camada, depois por funcionalidade | Aceita |
 | [0011](0011-rollback-de-migrations.md) | Script de rollback para toda migration | Aceita |
+| [0012](0012-referencia-inexistente-422.md) | Referência inexistente responde 422 | Aceita |
+| [0013](0013-logs-sem-valores-do-banco.md) | Logs sem valores do banco | Aceita |
 
 ## Modelo
 

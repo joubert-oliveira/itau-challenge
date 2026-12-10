@@ -43,6 +43,11 @@ class PositionRepositoryAdapter implements PositionRepository {
     }
 
     @Override
+    public boolean existsById(UUID id) {
+        return jpaRepository.existsById(id);
+    }
+
+    @Override
     public boolean existsByTitleAndLevel(PositionTitle title, PositionLevel level) {
         return jpaRepository.existsByTitleKeyAndLevel(title.key(), level.name());
     }

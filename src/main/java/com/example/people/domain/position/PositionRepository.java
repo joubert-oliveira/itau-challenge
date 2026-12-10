@@ -16,5 +16,7 @@ public interface PositionRepository {
 
     Optional<Position> findById(UUID id);
 
+    boolean existsById(UUID id);
+
     boolean existsByTitleAndLevel(PositionTitle title, PositionLevel level);
 }

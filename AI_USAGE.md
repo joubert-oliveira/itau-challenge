@@ -48,6 +48,14 @@ Quando cada skill foi criada:
 | 17 | Cobertura | `build`: 80% em domain e application (unitários); CI: 80% total | Aceito | Build local útil sem Docker | decisions.md |
 | 18 | Rollback de migrations | (pedido meu) | Toda migration com script `_rollback_plan` em pasta separada, não executado no merge | | ADR 0011 |
 | 19 | Detalhes do rollback | Pasta `db/rollback` fora do classpath; script apaga a versão em `flyway_schema_history`; testes de convenção e de execução | | | ADR 0011 |
+| 20 | Departamento ou cargo inexistente | Exceção nova `UnprocessableReferenceException` (422, com `field`) e códigos `EMPLOYEE_DEPARTMENT_NOT_FOUND`/`EMPLOYEE_POSITION_NOT_FOUND`; FK traduzida no mesmo 422 | Aceito | Um `code` não muda de status conforme o endpoint | ADR 0012 |
+| 21 | Formato do e-mail | Regex pragmática `algo@dominio.tld`, trim, minúsculas, até 254 | Aceito | Quem prova o endereço é o envio, não a regex | spec §1 |
+| 22 | `departmentId` que não é UUID | Campo `UUID` na request: `MALFORMED_REQUEST`; ausente: `INVALID_FIELD` | Aceito | Igual ao `{id}` do caminho; formato não é regra de negócio | ADR 0012 |
+| 23 | Resposta do colaborador | Ids planos de departamento e cargo | Aceito | Sem join nem acoplamento entre agregados | spec §2 |
+| 24 | Ordem da lista e da busca | Por `name_key` (minúsculas) e depois `id` | Aceito | Mesma ordem no PostgreSQL e no H2; paginação estável | spec §2 |
+| 25 | `status`, `page` e `size` inválidos | 400 `INVALID_FIELD`, sem ajuste silencioso; `status` sem diferenciar maiúsculas | Aceito | O cliente vê o erro em vez de receber outra página | spec §2 |
+| 26 | Fase 4 em dois PRs | Employee agora; outbox, evento e consumidores no seguinte | Aceito | PRs revisáveis; o PLAN já separava os itens | PLAN |
+| 27 | Dados pessoais em log de erro | Constraint sem tradução sem a causa original. Ao rodar os testes, o agente achou um segundo vazamento: o Hibernate loga a mensagem do banco, com o e-mail, em toda violação; logger desligado | Aceito (o segundo ponto entrou na mesma decisão) | ADR 0005 valia só no papel para o log do Hibernate | ADR 0013 |
 
 ## 4. Intervenções (mínimo 5)
 
@@ -93,6 +101,25 @@ Quando cada skill foi criada:
     lugar de casos no `StandaloneProfileTest`. Este último também mudou no
     código: os casos de Department e Position saíram dele.
   - O Position passou a ser o segundo exemplo citado pela skill.
+- Segundo uso, Employee (PR da fase 4, parte 1):
+  - Acertou: o passo 0 parou de novo antes do código; foram oito lacunas
+    (422, e-mail, UUID inválido, resposta, ordem, paginação, divisão do PR,
+    log). A nota "referência inexistente (422) ainda não tem exceção: pare
+    e proponha" funcionou como planejado. Os arquivos por camada seguiram a
+    forma do Department e do Position.
+  - Faltou:
+    1. Listagem paginada: a skill não tem padrão para `PageRequest`,
+       `Page`, `PageResult`, `PageResponse`, ordenação estável nem
+       `Specification` para filtros opcionais.
+    2. Parâmetros de query: não diz que ficam `required = false` no
+       controller e que a obrigatoriedade é validada no domínio (ADR 0009).
+    3. Referência entre agregados: não orienta o serviço de domínio de
+       referências (`EmployeeReferences`), o `existsById` nos ports nem a
+       FK traduzida em 422 (ADR 0012).
+    4. Dados pessoais: não fala de `toString` nos records com nome ou
+       e-mail nem do log do Hibernate (ADR 0013).
+    5. Armadilha nova: `UUID.compareTo` do Java ordena diferente do
+       PostgreSQL; um teste de ordem falhou por isso.
 - Versão final:
 - Por quê:
 

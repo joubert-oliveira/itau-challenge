@@ -133,6 +133,39 @@ curl -i -X POST http://localhost:8080/api/v1/positions \
 { "id": "…", "title": "Analista", "level": "PLENO", "createdAt": "2026-12-10T12:00:00.123Z" }
 ```
 
+Criar colaborador, com os ids devolvidos acima (o e-mail é guardado em
+minúsculas; o colaborador nasce `ACTIVE`):
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/employees \
+  -H 'Content-Type: application/json' \
+  -d '{ "name": "Ana Teste", "email": "Ana.Teste@example.com",
+        "departmentId": "<id do departamento>", "positionId": "<id do cargo>" }'
+```
+
+```json
+{
+  "id": "…", "name": "Ana Teste", "email": "ana.teste@example.com",
+  "departmentId": "…", "positionId": "…", "status": "ACTIVE",
+  "createdAt": "2026-12-10T12:00:00.123Z"
+}
+```
+
+Departamento ou cargo inexistente devolve `422`, com `field` dizendo qual.
+
+Listar (ordem por nome; `status`, `page` e `size` opcionais, `size` até 100)
+e buscar pelo nome do departamento, sem diferenciar maiúsculas:
+
+```bash
+curl 'http://localhost:8080/api/v1/employees?status=active&page=0&size=20'
+curl 'http://localhost:8080/api/v1/employees/search?department=rh'
+```
+
+```json
+{ "content": [ { "id": "…", "name": "Ana Teste", "…": "…" } ],
+  "page": 0, "size": 20, "totalElements": 1, "totalPages": 1 }
+```
+
 Erros seguem `application/problem+json` com um `code` estável
 ([spec](docs/spec.md#formato-de-erro-adr-0009)). Repetir o nome com outra
 caixa (`"rh"`) devolve `409`:

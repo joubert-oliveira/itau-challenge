@@ -36,7 +36,8 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 - [x] Ajustar a skill (AI_USAGE.md, seção 5)
 
 ### 4. Employee e EmployeeCreatedEvent
-- [ ] Criação, listagem e busca com a skill `new-use-case`
+- [x] Criação, listagem e busca com a skill `new-use-case`
+  (sem o evento, que entra com o outbox; ADRs 0012 e 0013)
 - [ ] Outbox, `EventPublisher` (Kafka e Spring Events), consumidores
 - [ ] Extrair a skill `domain-event`
 

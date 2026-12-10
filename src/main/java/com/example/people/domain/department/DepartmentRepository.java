@@ -16,6 +16,11 @@ public interface DepartmentRepository {
 
     Optional<Department> findById(UUID id);
 
+    boolean existsById(UUID id);
+
+    /** Busca pelo nome, ignorando maiúsculas (pela chave do nome). */
+    Optional<Department> findByName(DepartmentName name);
+
     boolean existsByName(DepartmentName name);
 
     boolean existsByCostCenterCode(CostCenterCode costCenterCode);

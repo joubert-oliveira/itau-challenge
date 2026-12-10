@@ -10,6 +10,14 @@ spring:
       # O schema vem só das migrations do Flyway.
       ddl-auto: validate
 
+logging:
+  level:
+    # O Hibernate loga a mensagem do banco em toda violação de constraint, e
+    # ela traz os valores da linha (ex.: o e-mail). A violação já vira erro de
+    # domínio ou UnmappedConstraintViolationException, só com o nome da
+    # constraint (ADR 0013).
+    org.hibernate.orm.jdbc.error: "off"
+
 management:
   endpoints:
     web:
