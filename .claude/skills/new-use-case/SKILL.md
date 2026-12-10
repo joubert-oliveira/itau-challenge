@@ -9,6 +9,8 @@ Implementa um caso de uso inteiro seguindo o padrão do Department, aprovado
 no PR #3. O código do Department é o exemplo de referência: leia o arquivo
 correspondente antes de escrever cada um e mantenha a mesma forma. O
 Position (PR #5) é o exemplo para lista fechada (`enum`) e unicidade de par.
+O Employee (PR #7) é o exemplo para referência a outro agregado (422),
+listagem paginada com filtros e dados pessoais.
 
 ## 0. Antes de escrever código
 
@@ -18,8 +20,13 @@ Position (PR #5) é o exemplo para lista fechada (`enum`) e unicidade de par.
    de erro faltando), **pare e pergunte**. Não invente regra de negócio.
 3. Se faltar código de erro, proponha-o e só siga depois de aprovado; ele
    entra na tabela "Formato de erro" da spec (ADR 0009).
-4. Confira as ADRs que tocam o caso: 0001 (camadas), 0007 (unicidade),
-   0009 (erros e validação), 0010 (pacotes), 0011 (rollback).
+4. Confira as ADRs que tocam o caso: 0001 (camadas), 0005 (sem dados
+   pessoais em logs e eventos), 0007 (unicidade), 0009 (erros e validação),
+   0010 (pacotes), 0011 (rollback), 0012 (referência inexistente, 422),
+   0013 (logs sem valores do banco).
+5. Listagem: a spec diz a ordem? Se ela não desempata, pergunte; a
+   proposta padrão é chave normalizada e depois `id` (seção "Listagem
+   paginada").
 
 ## 1. Arquivos, na ordem
 
@@ -36,17 +43,21 @@ Troque `Department`/`department` pelo nome do recurso. Pacote base:
 | Port de repositório | `domain/department/DepartmentRepository.java` | Interface; recebe e devolve tipos do domínio; `save` documenta que lança `AlreadyExistsException` na constraint |
 | Erros do recurso | `domain/department/DepartmentErrors.java`, `domain/position/PositionErrors.java` | Constantes com os `code` da spec e fábricas; mensagens em inglês, sem dados pessoais. Unicidade de **um campo**: um código por campo (`DEPARTMENT_NAME_TAKEN`). Unicidade de **um par**: um código para o par (`POSITION_ALREADY_EXISTS`), porque cada campo sozinho pode repetir |
 | Serviço de domínio (se houver unicidade) | `domain/department/DepartmentUniqueness.java`, `domain/position/PositionUniqueness.java` | Consulta o port e lança o erro de `*Errors`; não é bean do Spring |
+| Serviço de referências (se o recurso cita outro agregado pelo id) | `domain/employee/EmployeeReferences.java` | Recebe os ports dos outros agregados e usa `existsById` (acrescente ao port e ao adapter se faltar); lança `UnprocessableReferenceException` com código `<RECURSO>_<REF>_NOT_FOUND` e `field` = campo do JSON (ADR 0012). A entidade guarda só o `UUID` da referência, nunca o outro agregado |
+| Id obrigatório no corpo | `domain/shared/Ids.java` | `Ids.required(field, uuid)` antes de consultar referências: `null` vira `INVALID_FIELD`, não 500 |
+| Dados pessoais (nome, e-mail...) | `domain/employee/Email.java`, `EmployeeName.java` | Sobrescreva `toString` sem o valor (ADR 0005); mensagens de erro nunca repetem o valor recebido |
 
 Exceções base em `domain/shared`: `InvalidFieldException` (400),
-`NotFoundException` (404), `AlreadyExistsException` (409). Não crie outra
-base sem ADR. Referência inexistente (422) ainda não tem exceção: se o caso
-precisar, pare e proponha.
+`NotFoundException` (404), `AlreadyExistsException` (409) e
+`UnprocessableReferenceException` (422, com `field`; ADR 0012). Não crie
+outra base sem ADR. 404 é o recurso pedido no caminho; 422 é um id citado
+no corpo que não existe.
 
 ### application
 
 | Arquivo | Exemplo | Regras |
 |---|---|---|
-| Comando | `application/department/CreateDepartmentCommand.java` | `record` com tipos simples (`String`, `UUID`); sem validação |
+| Comando | `application/department/CreateDepartmentCommand.java` | `record` com tipos simples (`String`, `UUID`); sem validação; com dados pessoais, `toString` só com ids (`application/employee/CreateEmployeeCommand.java`) |
 | Resultado | `application/department/DepartmentResult.java`, `application/position/PositionResult.java` | `record`; `static from(Entidade)` package-private; nunca exponha a entidade nem tipos do domínio: value object vira `value()`, enum vira `name()` (`String`) |
 | Caso de uso | `application/department/CreateDepartmentUseCase.java`, `GetDepartmentUseCase.java` | Um por classe, sufixo `UseCase`, `@Service`; método `execute`; `@Transactional` (`readOnly = true` em leitura); cria value objects a partir do comando, chama o serviço de domínio, a entidade e o port; instancia o serviço de domínio no construtor; recebe `Clock` injetado |
 
@@ -58,7 +69,7 @@ precisar, pare e proponha.
 | Rollback da migration | `db/rollback/V1__create_departments_rollback_plan.sql` | Mesmo nome + `_rollback_plan`, na raiz em `db/rollback` (ADR 0011); desfaz o que a migration fez; termina com `DELETE FROM flyway_schema_history WHERE version = '{n}';`; cabeçalho diz se perde dados |
 | Entidade JPA | `infrastructure/persistence/department/DepartmentJpaEntity.java` | Package-private, sufixo `JpaEntity`; implementa `Persistable<UUID>` com `isNew` transiente e `@PostLoad`/`@PostPersist` (o id vem do domínio); `static from(Entidade)` e `toDomain()` via `restore`; enum guardado como `String` (`name()` / `of(...)`), sem `@Enumerated` |
 | Repositório Spring Data | `infrastructure/persistence/department/DepartmentJpaRepository.java` | Package-private, sufixo `JpaRepository` |
-| Adapter | `infrastructure/persistence/department/DepartmentRepositoryAdapter.java` | `@Component`, package-private, sufixo `Adapter`; `save` com `saveAndFlush` e `catch (DataIntegrityViolationException)` → `ConstraintViolations.translate` com o mapa `nome da constraint → *Errors::...` |
+| Adapter | `infrastructure/persistence/department/DepartmentRepositoryAdapter.java` | `@Component`, package-private, sufixo `Adapter`; `save` com `saveAndFlush` e `catch (DataIntegrityViolationException)` → `ConstraintViolations.translate` com o mapa `nome da constraint → *Errors::...`; **toda** constraint que o cliente pode violar entra no mapa, inclusive `fk_` (vira o mesmo 422 do serviço de referências: `infrastructure/persistence/employee/EmployeeRepositoryAdapter.java`). Constraint fora do mapa vira `UnmappedConstraintViolationException` (500) |
 
 ### interfaces
 
@@ -67,6 +78,19 @@ precisar, pare e proponha.
 | Request | `interfaces/rest/department/CreateDepartmentRequest.java` | `record` com os nomes do JSON; **sem Bean Validation** (ADR 0009); `toCommand()` |
 | Response | `interfaces/rest/department/DepartmentResponse.java` | `record`; `static from(Result)` |
 | Controller | `interfaces/rest/department/DepartmentController.java` | `@RestController`, `@RequestMapping("/api/v1/<recurso-no-plural>")`; só traduz HTTP; POST devolve 201 com `Location` via `ServletUriComponentsBuilder`; `@PathVariable UUID id` (id inválido vira 400 sozinho) |
+
+### Listagem paginada (se o recurso tem GET de coleção)
+
+Exemplo: o Employee. Formato da página na spec ("Formato de página").
+
+| Camada | Arquivo | Regras |
+|---|---|---|
+| domain | `domain/shared/PageRequest.java`, `Page.java` (já existem) | `PageRequest.of(Integer page, Integer size)` aplica o padrão (0 e 20) e valida (page ≥ 0, size de 1 a 100) com `INVALID_FIELD`; nunca ajusta em silêncio |
+| domain | port: `EmployeeRepository.find(UUID departmentId, EmployeeStatus status, PageRequest)` | Filtros opcionais como parâmetros anuláveis, documentados ("`null` para todos"); devolve `Page<Entidade>` |
+| application | `application/employee/ListEmployeesQuery.java`, `ListEmployeesUseCase.java`, `SearchEmployeesUseCase.java` | `record` *Query com `String`/`Integer` crus; o caso de uso converte (`EmployeeStatus.of`, `PageRequest.of`, `Text.required` para filtro obrigatório) e devolve `PageResult.from(page, *Result::from)` |
+| infrastructure | `EmployeeJpaRepository` (`JpaSpecificationExecutor`), `EmployeeRepositoryAdapter.find` | Filtros com `Specification` montando só os predicados presentes (não use JPQL com `:param is null`: o PostgreSQL não infere o tipo do nulo); ordem fixa `Sort.by("<campo>Key", "id")` |
+| infrastructure | migration | Ordenar texto sem diferenciar maiúsculas exige coluna `*_key` (mesmo se não for única: `name_key` do Employee), porque PostgreSQL e H2 ordenam texto de jeitos diferentes; índice `idx_<tabela>_<colunas>` com filtro + chave + id |
+| interfaces | `EmployeeController.list`, `interfaces/rest/shared/PageResponse.java` | `@RequestParam(required = false)` com `String`/`Integer` em todos os parâmetros, mesmo os obrigatórios pela spec: a obrigatoriedade é validada no domínio e volta como `INVALID_FIELD` com `field` (ADR 0009). Com `required = true` o Spring responde 400 sem `code` |
 
 Erros: **não** crie `@ExceptionHandler` no controller. O
 `interfaces/rest/error/ApiExceptionHandler.java` já converte as exceções
@@ -85,7 +109,9 @@ Caminhos relativos a `src/test/java/com/example/people`.
 | Controller | `interfaces/rest/department/DepartmentControllerTest.java` | `@WebMvcTest` + `@MockitoBean`; 201 + `Location`; 400 `INVALID_FIELD` com `field`; 409; 404; JSON malformado e id não UUID → `MALFORMED_REQUEST`; `application/problem+json` |
 | Adapter (integração) | `infrastructure/persistence/department/DepartmentRepositoryAdapterIntegrationTest.java` | `@IntegrationTest`; ida e volta; busca ignorando maiúsculas; cada constraint vira o `code` certo |
 | API (integração) | `interfaces/rest/department/DepartmentApiIntegrationTest.java` | `@IntegrationTest`; 201 e GET no `Location` com o mesmo corpo; 409; 404 |
-| Adapter no H2 | `infrastructure/persistence/department/DepartmentRepositoryAdapterH2Test.java` | `@StandaloneTest`; cada constraint vira o `code` certo também no H2, que escreve o nome da constraint de outro jeito. Não acrescente casos no `StandaloneProfileTest` |
+| Adapter no H2 | `infrastructure/persistence/department/DepartmentRepositoryAdapterH2Test.java` | `@StandaloneTest`; cada constraint vira o `code` certo também no H2, que escreve o nome da constraint de outro jeito; com listagem, a ordem por nome também. Não acrescente casos no `StandaloneProfileTest` |
+| Listagem | `application/employee/ListEmployeesUseCaseTest.java`, `infrastructure/persistence/employee/EmployeeRepositoryAdapterIntegrationTest.java` | padrão de página, filtro, parâmetro inválido sem consultar o port; no adapter: ordem com nomes em caixas diferentes **e empate** (desempate por id), filtro + paginação (`totalElements`, `totalPages`). O banco não é limpo: filtre por um recurso criado no próprio teste |
+| Dados pessoais no log | `EmployeeRepositoryAdapterIntegrationTest.emailConstraintBecomesAlreadyExistsWithoutLoggingTheEmail` | `@ExtendWith(OutputCaptureExtension.class)` + `CapturedOutput`: depois de violar a constraint **no adapter** (o 409 da API vem do serviço e não chega ao banco), a saída não contém o valor (ADR 0013) |
 
 Testes com `@IntegrationTest` e `@StandaloneTest` não limpam o banco: use
 dados únicos (`"Nome " + UUID.randomUUID()`). Dados de pessoas só fictícios
@@ -123,6 +149,13 @@ corrija o código, nunca a regra.
   Não crie `ProblemDetail` fora do `ApiExceptionHandler`.
 - `Enum.valueOf` com texto do cliente lança `IllegalArgumentException`, que
   vira 500. Converta sempre por `of(String)`, que lança `InvalidFieldException`.
+- `UUID.compareTo` do Java compara com sinal; o PostgreSQL compara byte a
+  byte. Para prever a ordem por id num teste, compare `id.toString()`.
+- O Hibernate loga a mensagem do banco, com os valores da linha, em toda
+  violação de constraint. O logger `org.hibernate.orm.jdbc.error` fica
+  desligado no `application.yaml` (ADR 0013): não o religue.
+- `required = true` em `@RequestParam` ou `@RequestBody` com Bean
+  Validation devolvem 400 sem `code`. Deixe a validação para o domínio.
 
 ## 6. PR
 
