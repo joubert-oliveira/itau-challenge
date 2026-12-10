@@ -59,10 +59,36 @@ Arquivo: [.claude/skills/new-use-case/SKILL.md](../../.claude/skills/new-use-cas
     para o arquivo que for.
 
 ### domain-event
-- **Problema:** _a preencher após o primeiro evento_
-- **Por que esse recorte:**
-- **Conexões:** ADR 0003, ADR 0005, skill new-use-case
+Arquivo: [.claude/skills/domain-event/SKILL.md](../../.claude/skills/domain-event/SKILL.md)
+
+- **Problema:** o fluxo de eventos tem muitas peças (outbox, publicador,
+  dois publicadores por perfil, envelope, consumidores Kafka e Spring,
+  DLQ) e erros que o build não pega: publicar fora do outbox, esquecer o
+  Spring Events no standalone, consumidor que não é idempotente,
+  `@Transactional` que transforma repetido em erro, dado pessoal no
+  `data`. Sem guia, o agente refaz a infraestrutura a cada evento.
+- **Por que esse recorte:** a infraestrutura de eventos é feita uma vez
+  (PR #9); o que se repete é "um evento novo" e "um consumidor novo". A
+  skill cobre só essas duas tarefas e diz explicitamente o que **não**
+  muda (outbox, relay, publicadores, `KafkaConfig`). O caso de uso que
+  gera o evento continua com a `new-use-case`.
+- **Como foi feita:** extraída do `EmployeeCreatedEvent`, feito à mão e
+  aprovado no PR #9. Aponta para os arquivos dele como exemplo vivo; as
+  armadilhas vêm de erros reais daquele trabalho (sentinela para provar
+  idempotência, log JSON, `UUID.compareTo`) e do desenho (transação no
+  consumidor, perfil no `@KafkaListener`).
+- **Conexões:** ADRs 0003 (outbox), 0005 (dados pessoais), 0008 (falha e
+  DLQ), 0013 (logs), 0014 (publicação e consumo); skill `new-use-case`
+  para o caso de uso, a migration e o adapter. Salvaguardas: ArchUnit,
+  JaCoCo e os testes de falha (`KafkaOutageIntegrationTest`,
+  `ConsumerFailureIntegrationTest`), que valem para qualquer evento.
 - **Como evoluir:**
+  - Primeiro uso: `EmployeeStatusChangedEvent` (fase 5). O que precisar ser
+    corrigido vai para o AI_USAGE.md, seção 5, e vira ajuste na skill.
+  - Evento de outro agregado exige ADR (tópico e mensagem próprios); a
+    skill ganha essa parte só depois do primeiro caso real.
+  - Regra verificável automaticamente (ex.: evento sem campo com nome
+    `name`/`email`) sai da skill e vira teste ou regra do ArchUnit.
 
 ## Skills consideradas e não criadas
 
