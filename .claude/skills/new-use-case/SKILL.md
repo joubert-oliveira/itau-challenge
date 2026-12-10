@@ -7,7 +7,8 @@ description: Cria um caso de uso de ponta a ponta no People Service (domain, app
 
 Implementa um caso de uso inteiro seguindo o padrão do Department, aprovado
 no PR #3. O código do Department é o exemplo de referência: leia o arquivo
-correspondente antes de escrever cada um e mantenha a mesma forma.
+correspondente antes de escrever cada um e mantenha a mesma forma. O
+Position (PR #5) é o exemplo para lista fechada (`enum`) e unicidade de par.
 
 ## 0. Antes de escrever código
 
@@ -30,10 +31,11 @@ Troque `Department`/`department` pelo nome do recurso. Pacote base:
 | Arquivo | Exemplo | Regras |
 |---|---|---|
 | Value object (`record`) por campo com regra | `domain/department/DepartmentName.java`, `CostCenterCode.java` | Valida no construtor compacto com `Text.required(FIELD, value, MAX_LENGTH)`; `FIELD` = nome do campo **no JSON**; `MAX_LENGTH` público (a entidade JPA usa); normaliza (trim, maiúsculas/minúsculas) antes de guardar; chave de unicidade em `key()` quando a comparação ignora maiúsculas |
+| Value object de lista fechada (`enum`) | `domain/position/PositionLevel.java` | `enum` com `static of(String)` que usa `Text.required`, normaliza e lança `InvalidFieldException` com a lista de valores aceitos na mensagem; `MAX_LENGTH` = maior nome; nunca use `valueOf` direto (vira 500) |
 | Entidade | `domain/department/Department.java` | `final`, campos `final`, construtor privado com `Objects.requireNonNull`; `create(..., Clock clock)` gera `UUID.randomUUID()` e `Instant.now(clock)`; `restore(...)` para reconstruir do banco; acessores sem `get` |
 | Port de repositório | `domain/department/DepartmentRepository.java` | Interface; recebe e devolve tipos do domínio; `save` documenta que lança `AlreadyExistsException` na constraint |
-| Erros do recurso | `domain/department/DepartmentErrors.java` | Constantes com os `code` da spec e fábricas (`nameTaken()`, `notFound()`); mensagens em inglês, sem dados pessoais |
-| Serviço de domínio (se houver unicidade) | `domain/department/DepartmentUniqueness.java` | Consulta o port e lança o erro de `*Errors`; não é bean do Spring |
+| Erros do recurso | `domain/department/DepartmentErrors.java`, `domain/position/PositionErrors.java` | Constantes com os `code` da spec e fábricas; mensagens em inglês, sem dados pessoais. Unicidade de **um campo**: um código por campo (`DEPARTMENT_NAME_TAKEN`). Unicidade de **um par**: um código para o par (`POSITION_ALREADY_EXISTS`), porque cada campo sozinho pode repetir |
+| Serviço de domínio (se houver unicidade) | `domain/department/DepartmentUniqueness.java`, `domain/position/PositionUniqueness.java` | Consulta o port e lança o erro de `*Errors`; não é bean do Spring |
 
 Exceções base em `domain/shared`: `InvalidFieldException` (400),
 `NotFoundException` (404), `AlreadyExistsException` (409). Não crie outra
@@ -45,16 +47,16 @@ precisar, pare e proponha.
 | Arquivo | Exemplo | Regras |
 |---|---|---|
 | Comando | `application/department/CreateDepartmentCommand.java` | `record` com tipos simples (`String`, `UUID`); sem validação |
-| Resultado | `application/department/DepartmentResult.java` | `record`; `static from(Entidade)` package-private; nunca exponha a entidade |
+| Resultado | `application/department/DepartmentResult.java`, `application/position/PositionResult.java` | `record`; `static from(Entidade)` package-private; nunca exponha a entidade nem tipos do domínio: value object vira `value()`, enum vira `name()` (`String`) |
 | Caso de uso | `application/department/CreateDepartmentUseCase.java`, `GetDepartmentUseCase.java` | Um por classe, sufixo `UseCase`, `@Service`; método `execute`; `@Transactional` (`readOnly = true` em leitura); cria value objects a partir do comando, chama o serviço de domínio, a entidade e o port; instancia o serviço de domínio no construtor; recebe `Clock` injetado |
 
 ### infrastructure
 
 | Arquivo | Exemplo | Regras |
 |---|---|---|
-| Migration | `src/main/resources/db/migration/V1__create_departments.sql` | Próxima versão livre (`V{n}__verbo_objeto.sql`); SQL comum a PostgreSQL e H2; **sem índice sobre expressão** (ADR 0007): use coluna `*_key`; constraints com nome explícito (`pk_<tabela>`, `uk_<tabela>_<coluna>`, `fk_<tabela>_<coluna>`); datas `TIMESTAMP WITH TIME ZONE`; nunca edite migration existente |
+| Migration | `src/main/resources/db/migration/V1__create_departments.sql`, `V2__create_positions.sql` | Próxima versão livre (`V{n}__verbo_objeto.sql`); SQL comum a PostgreSQL e H2; **sem índice sobre expressão** (ADR 0007): use coluna `*_key`; constraints com nome explícito: `pk_<tabela>`, `uk_<tabela>_<coluna>` (par: `uk_<tabela>_<col1>_<col2>`), `fk_<tabela>_<coluna>`, `ck_<tabela>_<coluna>`; lista fechada (`enum`) ganha `CHECK (<coluna> IN (...))`; datas `TIMESTAMP WITH TIME ZONE`; nunca edite migration existente |
 | Rollback da migration | `db/rollback/V1__create_departments_rollback_plan.sql` | Mesmo nome + `_rollback_plan`, na raiz em `db/rollback` (ADR 0011); desfaz o que a migration fez; termina com `DELETE FROM flyway_schema_history WHERE version = '{n}';`; cabeçalho diz se perde dados |
-| Entidade JPA | `infrastructure/persistence/department/DepartmentJpaEntity.java` | Package-private, sufixo `JpaEntity`; implementa `Persistable<UUID>` com `isNew` transiente e `@PostLoad`/`@PostPersist` (o id vem do domínio); `static from(Entidade)` e `toDomain()` via `restore` |
+| Entidade JPA | `infrastructure/persistence/department/DepartmentJpaEntity.java` | Package-private, sufixo `JpaEntity`; implementa `Persistable<UUID>` com `isNew` transiente e `@PostLoad`/`@PostPersist` (o id vem do domínio); `static from(Entidade)` e `toDomain()` via `restore`; enum guardado como `String` (`name()` / `of(...)`), sem `@Enumerated` |
 | Repositório Spring Data | `infrastructure/persistence/department/DepartmentJpaRepository.java` | Package-private, sufixo `JpaRepository` |
 | Adapter | `infrastructure/persistence/department/DepartmentRepositoryAdapter.java` | `@Component`, package-private, sufixo `Adapter`; `save` com `saveAndFlush` e `catch (DataIntegrityViolationException)` → `ConstraintViolations.translate` com o mapa `nome da constraint → *Errors::...` |
 
@@ -83,10 +85,10 @@ Caminhos relativos a `src/test/java/com/example/people`.
 | Controller | `interfaces/rest/department/DepartmentControllerTest.java` | `@WebMvcTest` + `@MockitoBean`; 201 + `Location`; 400 `INVALID_FIELD` com `field`; 409; 404; JSON malformado e id não UUID → `MALFORMED_REQUEST`; `application/problem+json` |
 | Adapter (integração) | `infrastructure/persistence/department/DepartmentRepositoryAdapterIntegrationTest.java` | `@IntegrationTest`; ida e volta; busca ignorando maiúsculas; cada constraint vira o `code` certo |
 | API (integração) | `interfaces/rest/department/DepartmentApiIntegrationTest.java` | `@IntegrationTest`; 201 e GET no `Location` com o mesmo corpo; 409; 404 |
-| Constraint no H2 | `StandaloneProfileTest.java` | acrescente um caso: o H2 escreve o nome da constraint de outro jeito |
+| Adapter no H2 | `infrastructure/persistence/department/DepartmentRepositoryAdapterH2Test.java` | `@StandaloneTest`; cada constraint vira o `code` certo também no H2, que escreve o nome da constraint de outro jeito. Não acrescente casos no `StandaloneProfileTest` |
 
-Testes de integração não limpam o banco: use dados únicos
-(`"Nome " + UUID.randomUUID()`). Dados de pessoas só fictícios
+Testes com `@IntegrationTest` e `@StandaloneTest` não limpam o banco: use
+dados únicos (`"Nome " + UUID.randomUUID()`). Dados de pessoas só fictícios
 (`@example.com`).
 
 ## 3. Documentação
@@ -119,6 +121,8 @@ corrija o código, nunca a regra.
   escrevem de jeitos diferentes. Renomear a constraint quebra a tradução.
 - O Spring omite `type` quando é `about:blank`; o tratador já o define.
   Não crie `ProblemDetail` fora do `ApiExceptionHandler`.
+- `Enum.valueOf` com texto do cliente lança `IllegalArgumentException`, que
+  vira 500. Converta sempre por `of(String)`, que lança `InvalidFieldException`.
 
 ## 6. PR
 

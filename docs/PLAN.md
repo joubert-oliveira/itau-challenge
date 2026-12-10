@@ -3,7 +3,7 @@
 Fase atual e próximos passos. Atualizado ao fim de cada fase.
 Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 
-## Fase atual: 3 — Position, com a skill `new-use-case`
+## Fase atual: 4 — Employee e EmployeeCreatedEvent
 
 ## Fases
 
@@ -33,7 +33,7 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 
 ### 3. Position, com a skill `new-use-case`
 - [x] Usar a skill e registrar o que ela errou (AI_USAGE.md, seção 5)
-- [ ] Ajustar a skill (AI_USAGE.md, seção 5)
+- [x] Ajustar a skill (AI_USAGE.md, seção 5)
 
 ### 4. Employee e EmployeeCreatedEvent
 - [ ] Criação, listagem e busca com a skill `new-use-case`
