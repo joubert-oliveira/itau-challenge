@@ -49,7 +49,8 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
   (`domain-event` v2 e `new-use-case` v4)
 
 ### 6. Entrega
-- [ ] Dockerfile e docker-compose
+- [x] Dockerfile e docker-compose
+  (ADR 0016; CI sobe o compose e roda um teste de fumaça)
 - [ ] README, diagrama da arquitetura
 - [ ] Verificação periódica das skills
 - [x] AI_USAGE.md e `docs/skills/README.md` completos

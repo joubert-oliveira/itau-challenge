@@ -1,0 +1,13 @@
+# Só o necessário para compilar entra no contexto da imagem.
+.git
+.gradle
+.idea
+.vscode
+.claude
+build
+docs
+db
+*.md
+.env
+.env.*
+secrets
