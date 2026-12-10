@@ -121,6 +121,18 @@ Resposta `201`, com `Location: /api/v1/departments/{id}`:
 { "id": "…", "name": "RH", "costCenterCode": "CC1001", "createdAt": "2026-12-10T12:00:00.123Z" }
 ```
 
+Criar cargo (o nível aceita qualquer caixa e volta em maiúsculas):
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/positions \
+  -H 'Content-Type: application/json' \
+  -d '{ "title": "Analista", "level": "pleno" }'
+```
+
+```json
+{ "id": "…", "title": "Analista", "level": "PLENO", "createdAt": "2026-12-10T12:00:00.123Z" }
+```
+
 Erros seguem `application/problem+json` com um `code` estável
 ([spec](docs/spec.md#formato-de-erro-adr-0009)). Repetir o nome com outra
 caixa (`"rh"`) devolve `409`:

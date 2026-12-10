@@ -65,6 +65,23 @@ Quando cada skill foi criada:
   esperados, verificação e armadilhas (relógio em milissegundos,
   `Persistable`, `saveAndFlush`, nome da constraint em minúsculas, `type`
   do problem+json).
+- Primeiro uso, Position (PR da fase 3):
+  - Acertou: o passo 0 parou na hora certa. A spec não tinha códigos de
+    erro do Position, regra de maiúsculas do `level` nem formato da
+    resposta, e as três decisões foram minhas antes de qualquer código. Os
+    arquivos saíram na forma do Department; build, ArchUnit, Checkstyle e
+    o teste de rollback passaram de primeira.
+  - Faltou:
+    1. Value object de lista fechada (`PositionLevel`): a skill só descreve
+       `record` com `Text.required`. Foi feito um `enum` com `of(String)`.
+    2. Unicidade de par (título + nível): a skill só mostra unicidade por
+       campo (`nameTaken()`); não orienta o código de erro de um par nem o
+       nome da constraint composta.
+    3. Constraint `CHECK`: o prefixo `ck_` não está na convenção de nomes.
+    4. `*Result` com enum: a skill não diz que o resultado usa `String`
+       (`name()`), e não o enum.
+    5. `StandaloneProfileTest` cresce um caso por recurso; com o Employee
+       vira um arquivo grande.
 - Versão final:
 - Por quê:
 
