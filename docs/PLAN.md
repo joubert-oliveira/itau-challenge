@@ -3,7 +3,7 @@
 Fase atual e próximos passos. Atualizado ao fim de cada fase.
 Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 
-## Fase atual: 4 — Employee e EmployeeCreatedEvent
+## Fase atual: 5 — Inativação e EmployeeStatusChangedEvent
 
 ## Fases
 
@@ -40,7 +40,7 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
   (sem o evento, que entra com o outbox; ADRs 0012 e 0013)
 - [x] Outbox, `EventPublisher` (Kafka e Spring Events), consumidores
   (feito à mão, sem skill; ADR 0014)
-- [ ] Extrair a skill `domain-event`
+- [x] Extrair a skill `domain-event`
 
 ### 5. Inativação e EmployeeStatusChangedEvent, com a skill `domain-event`
 - [ ] DELETE como inativação e evento

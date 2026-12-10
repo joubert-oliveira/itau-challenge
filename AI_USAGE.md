@@ -25,6 +25,8 @@ Início, antes das skills:
 Quando cada skill foi criada:
 - `new-use-case`: 2026-12-10, depois do Department feito à mão e aprovado
   (PR #3), num PR separado para o histórico mostrar a ordem.
+- `domain-event`: 2026-12-10, depois do `EmployeeCreatedEvent` feito à
+  mão e aprovado (PR #9), também num PR separado.
 
 ## 3. Decisões
 | # | Decisão | O que o agente sugeriu | O que eu decidi | Por quê | Referência |
@@ -147,7 +149,13 @@ Quando cada skill foi criada:
 - Por quê:
 
 ### domain-event
-- Primeira versão:
+- Primeira versão: extraída do `EmployeeCreatedEvent` (PR #9) em
+  2026-12-10. Duas tarefas (evento novo, consumidor novo), cada uma com a
+  tabela de arquivos apontando para o exemplo; o que não muda por evento;
+  testes esperados, incluindo o padrão do sentinela; armadilhas
+  (publicar fora do outbox, `@Transactional` no consumidor, perfil do
+  `@KafkaListener`, mock em contexto compartilhado, log JSON,
+  `UUID.compareTo`).
 - Versão final:
 - Por quê:
 
