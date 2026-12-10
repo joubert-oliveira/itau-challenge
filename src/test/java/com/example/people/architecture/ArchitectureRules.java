@@ -1,9 +1,13 @@
 package com.example.people.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 import com.tngtech.archunit.lang.ArchRule;
+import jakarta.persistence.Entity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Regras da ADR 0001, parametrizadas pelo pacote base para que possam ser
@@ -43,5 +47,32 @@ final class ArchitectureRules {
                 .whereLayer("Domain").mayOnlyBeAccessedByLayers("Application", "Infrastructure", "Interfaces")
                 .because("dependências apontam para o domain (ADR 0001)")
                 .allowEmptyShould(true);
+    }
+
+    /** Entidade JPA termina em JpaEntity e fica na infrastructure (CLAUDE.md, ADR 0001). */
+    static ArchRule jpaEntitiesFollowConvention(String basePackage) {
+        return classes()
+                .that().areAnnotatedWith(Entity.class)
+                .should().haveSimpleNameEndingWith("JpaEntity")
+                .andShould().resideInAPackage(basePackage + ".infrastructure.persistence..")
+                .because("entidade de domínio e entidade JPA são classes separadas (ADR 0001)");
+    }
+
+    /** Controller termina em Controller e fica em interfaces (CLAUDE.md, ADR 0010). */
+    static ArchRule controllersFollowConvention(String basePackage) {
+        return classes()
+                .that().areAnnotatedWith(RestController.class)
+                .should().haveSimpleNameEndingWith("Controller")
+                .andShould().resideInAPackage(basePackage + ".interfaces.rest..")
+                .because("controllers só traduzem HTTP (ADR 0010)");
+    }
+
+    /** Serviço da application é um caso de uso e termina em UseCase (CLAUDE.md, ADR 0010). */
+    static ArchRule useCasesFollowConvention(String basePackage) {
+        return classes()
+                .that().resideInAPackage(basePackage + ".application..")
+                .and().areAnnotatedWith(Service.class)
+                .should().haveSimpleNameEndingWith("UseCase")
+                .because("cada caso de uso é uma classe (ADR 0010)");
     }
 }

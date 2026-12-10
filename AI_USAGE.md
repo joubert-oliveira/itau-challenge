@@ -33,6 +33,19 @@ Quando cada skill foi criada:
 | 4 | Exemplo `?department=RH` | Manter nome exato e usar "RH" nos exemplos | Aceito | Segue o enunciado sem inventar regra | spec §2 |
 | 5 | `{id}` que não é UUID | 400 problem+json | Aceito | Separa erro do cliente de recurso ausente | spec §2 |
 | 6 | `outbox.id` | Igual ao `eventId` | Aceito | Um id só para rastrear outbox, Kafka e histórico | spec §3 |
+| 7 | Como obter o Gradle Wrapper (curl bloqueado) | Eu gerar o zip no start.spring.io e entregar ao agente | Liberar um download pontual: tirar a regra do `settings.json`, baixar e restaurar | | PR #2 |
+| 8 | Módulos Gradle | Um módulo, camadas pelo ArchUnit | Aceito | Build simples; a skill gera tudo num lugar | ADR 0001 |
+| 9 | Checkstyle | Configuração enxuta própria, falhando o build | Aceito | Só regras com motivo; sem ruído de formatação | `config/checkstyle` |
+| 10 | Perfil padrão | `app` (PostgreSQL); `standalone` explícito | Aceito, com `bootRun` dos dois perfis no README | ADR 0002 diz PostgreSQL padrão | README |
+| 11 | `Location` sem GET correspondente | Criar `GET /{id}` para os três recursos | Aceito | `Location` útil, sem link quebrado | spec §2 |
+| 12 | `createdAt` de Department e Position | Definido pelo domínio com `Clock`, exposto na resposta | Aceito | Mesmo tratamento do Employee; testável | spec §1 |
+| 13 | Formato de erro | problem+json com `code` estável; mensagens em inglês | Aceito | Cliente decide pelo `code`, não pelo texto | ADR 0009 |
+| 14 | Onde validar | Só no domínio, sem Bean Validation na Request | Aceito | Regra num lugar só | ADR 0009 |
+| 15 | Constraint violada | Adapter traduz pelo nome da constraint | Aceito | Mesma mensagem do serviço; FK não vira 409 | ADR 0009 |
+| 16 | Pacotes | Camada primeiro, recurso depois | Aceito | ArchUnit sem mudança | ADR 0010 |
+| 17 | Cobertura | `build`: 80% em domain e application (unitários); CI: 80% total | Aceito | Build local útil sem Docker | decisions.md |
+| 18 | Rollback de migrations | (pedido meu) | Toda migration com script `_rollback_plan` em pasta separada, não executado no merge | | ADR 0011 |
+| 19 | Detalhes do rollback | Pasta `db/rollback` fora do classpath; script apaga a versão em `flyway_schema_history`; testes de convenção e de execução | | | ADR 0011 |
 
 ## 4. Intervenções (mínimo 5)
 

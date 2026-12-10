@@ -32,6 +32,11 @@ de biblioteca, diga isso em vez de assumir.
 Dependências apontam para o domain. O ArchUnit faz o build falhar se isso
 for quebrado.
 
+Pacotes: camada primeiro, recurso depois (`domain.department`,
+`infrastructure.persistence.department`...), ver docs/adr/0010.
+Erros: exceções do domain com `code` estável, convertidas em problem+json
+num tratador só; validação só no domain (docs/adr/0009).
+
 ## Regras de código
 - Código em inglês; documentação, commits e PRs em português.
 - Java Naming Conventions. Sufixos: UseCase, Controller, Request, Response,
@@ -40,6 +45,10 @@ for quebrado.
 - Entidade se valida ao ser criada; estado inválido não existe.
 - Entidade de domínio e entidade JPA são classes separadas.
 - Schema só muda com migration nova. Nunca edite migration existente.
+- Toda migration tem script de rollback em db/rollback, com o mesmo nome
+  mais `_rollback_plan` (ex.: V1__create_departments_rollback_plan.sql).
+  Ele desfaz a migration e apaga a versão em flyway_schema_history; não é
+  executado pelo Flyway (docs/adr/0011).
 
 ## Testes
 - Todo comportamento novo tem teste.

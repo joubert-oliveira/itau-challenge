@@ -3,7 +3,7 @@
 Fase atual e próximos passos. Atualizado ao fim de cada fase.
 Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 
-## Fase atual: 1 — Esqueleto
+## Fase atual: 2 — Department, sem skill
 
 ## Fases
 
@@ -27,7 +27,8 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 - [x] CI no GitHub Actions como check obrigatório (job `build` no ruleset `main`)
 
 ### 2. Department, sem skill
-- [ ] Caso de uso completo (domain → interfaces), testes e migration
+- [x] Caso de uso completo (domain → interfaces), testes e migration
+  (POST e GET por id; ADRs 0009 e 0010)
 - [ ] Extrair a skill `new-use-case` do padrão aprovado
 
 ### 3. Position, com a skill `new-use-case`

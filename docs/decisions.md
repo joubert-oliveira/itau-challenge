@@ -45,7 +45,10 @@
   roda local e no CI
 - Testes de publicação e consumo de eventos
 - ArchUnit 1.5.1 e Checkstyle 14.5.0 (configuração própria e enxuta)
-- JaCoCo 0.8.16: mínimo de 80% de linhas, sem main e config
+- JaCoCo 0.8.16, mínimo de 80% de linhas, sem main e config, em dois níveis:
+  - `./gradlew build`: domain e application, só com testes unitários
+    (não precisa de Docker);
+  - CI: total, somando unitários e integração
 - Secret scanning e push protection no GitHub
 
 ## Execução

@@ -22,4 +22,19 @@ class ArchitectureTest {
     void layersPointToDomain() {
         ArchitectureRules.layersPointToDomain(BASE_PACKAGE).check(PRODUCTION_CLASSES);
     }
+
+    @Test
+    void jpaEntitiesFollowConvention() {
+        ArchitectureRules.jpaEntitiesFollowConvention(BASE_PACKAGE).check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void controllersFollowConvention() {
+        ArchitectureRules.controllersFollowConvention(BASE_PACKAGE).check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void useCasesFollowConvention() {
+        ArchitectureRules.useCasesFollowConvention(BASE_PACKAGE).check(PRODUCTION_CLASSES);
+    }
 }

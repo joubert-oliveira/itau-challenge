@@ -64,6 +64,8 @@ Definidas em `.claude/settings.json`:
 | Teste das regras do ArchUnit (`ArchitectureRulesTest`) | regra que para de verificar sem ninguém perceber (ex.: pacote renomeado): classes com violação proposital precisam fazer a regra falhar |
 | Checkstyle | fugir das convenções de nome, import com `*` ou sem uso, `if` sem chaves, `System.out` e `printStackTrace` no lugar do logger |
 | JaCoCo (80%) | código sem teste |
+| `MigrationRollbackConventionTest` | migration sem script de rollback em `db/rollback`, ou com nome divergente |
+| `MigrationRollbackIntegrationTest` (CI) | rollback que não desfaz a migration ou deixa o histórico do Flyway incoerente |
 | CI obrigatório na main | merge com build quebrado |
 | Ruleset da main | push direto, force push, PR com conversa aberta |
 | Secret scanning + push protection | segredo commitado |

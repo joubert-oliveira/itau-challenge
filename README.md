@@ -48,10 +48,15 @@ As regras são verificadas pelo ArchUnit a cada build.
 O `build` falha se:
 - uma regra de arquitetura for quebrada (ArchUnit);
 - o código violar as convenções em [config/checkstyle/checkstyle.xml](config/checkstyle/checkstyle.xml);
-- a cobertura de linhas ficar abaixo de 80% (JaCoCo; relatório em `build/reports/jacoco`).
+- a cobertura de linhas de `domain` e `application` ficar abaixo de 80%
+  (JaCoCo; relatório em `build/reports/jacoco`).
 
 O CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda unitários e
-integração e mede a cobertura somando os dois.
+integração e exige 80% de cobertura no total, somando os dois:
+
+```bash
+./gradlew build integrationTest jacocoTestCoverageVerification
+```
 
 ## Executar localmente
 
@@ -99,6 +104,37 @@ variáveis (usa Testcontainers):
 ### Swagger
 
 Com a aplicação no ar: http://localhost:8080/swagger-ui.html
+
+## Exemplos de chamadas
+
+Criar departamento:
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/departments \
+  -H 'Content-Type: application/json' \
+  -d '{ "name": "RH", "costCenterCode": "CC1001" }'
+```
+
+Resposta `201`, com `Location: /api/v1/departments/{id}`:
+
+```json
+{ "id": "…", "name": "RH", "costCenterCode": "CC1001", "createdAt": "2026-12-10T12:00:00.123Z" }
+```
+
+Erros seguem `application/problem+json` com um `code` estável
+([spec](docs/spec.md#formato-de-erro-adr-0009)). Repetir o nome com outra
+caixa (`"rh"`) devolve `409`:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "A department with this name already exists.",
+  "instance": "/api/v1/departments",
+  "code": "DEPARTMENT_NAME_TAKEN"
+}
+```
 
 ## Problemas comuns
 

@@ -6,7 +6,8 @@
 - 
 
 ## Plano de rollback
-<!-- Como desfazer: revert do PR, migration compensatória, desligar consumidor... -->
+<!-- Como desfazer: revert do PR, desligar consumidor...
+     Com migration: cite o script em db/rollback (ADR 0011) e se ele perde dados. -->
 - 
 
 ## Critérios de aceitação

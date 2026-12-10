@@ -15,6 +15,7 @@ Fonte da verdade do comportamento. Decisões e motivos em `docs/adr/`.
 | id | UUID gerado no domínio |
 | name | obrigatório, até 100 caracteres, guardado como informado, único ignorando maiúsculas |
 | costCenterCode | obrigatório, até 20 caracteres alfanuméricos, guardado em maiúsculas, único |
+| createdAt | definido pelo serviço, UTC |
 
 ### Position
 | Campo | Regra |
@@ -22,6 +23,7 @@ Fonte da verdade do comportamento. Decisões e motivos em `docs/adr/`.
 | id | UUID gerado no domínio |
 | title | obrigatório, até 100 caracteres |
 | level | `JUNIOR`, `PLENO` ou `SENIOR` |
+| createdAt | definido pelo serviço, UTC |
 
 O par `title` + `level` é único, com o título comparado ignorando maiúsculas.
 O título é guardado como informado.
@@ -67,15 +69,32 @@ guardar. Texto vazio depois disso é inválido (400).
 ```json
 { "name": "RH", "costCenterCode": "CC1001" }
 ```
-- 201 com o departamento e header `Location`.
+- 201 com o departamento e header `Location` (`/api/v1/departments/{id}`).
 - 400 campo inválido. 409 nome ou centro de custo já existe.
+
+Resposta:
+```json
+{
+  "id": "uuid",
+  "name": "RH",
+  "costCenterCode": "CC1001",
+  "createdAt": "2026-12-10T12:00:00Z"
+}
+```
+
+### GET /api/v1/departments/{id}
+- 200 com o departamento (mesmo formato do POST).
+- 404 se não existe. 400 se `{id}` não é UUID.
 
 ### POST /api/v1/positions
 ```json
 { "title": "Analista", "level": "PLENO" }
 ```
-- 201 com o cargo e header `Location`.
+- 201 com o cargo e header `Location` (`/api/v1/positions/{id}`).
 - 400 campo inválido. 409 cargo já existe.
+
+### GET /api/v1/positions/{id}
+- 200 com o cargo. 404 se não existe. 400 se `{id}` não é UUID.
 
 ### POST /api/v1/employees
 ```json
@@ -86,11 +105,15 @@ guardar. Texto vazio depois disso é inválido (400).
   "positionId": "uuid"
 }
 ```
-- 201 com o colaborador e header `Location`.
+- 201 com o colaborador e header `Location` (`/api/v1/employees/{id}`).
 - 400 campo inválido, inclusive `departmentId` ou `positionId` que não é UUID.
 - 409 e-mail já existe.
 - 422 departamento ou cargo inexistente (UUID válido sem registro).
 - Gera `EmployeeCreatedEvent`.
+
+### GET /api/v1/employees/{id}
+- 200 com o colaborador, em qualquer status.
+- 404 se não existe. 400 se `{id}` não é UUID.
 
 ### GET /api/v1/employees
 Query: `status` (opcional), `page` (padrão 0), `size` (padrão 20, máximo 100).
@@ -112,6 +135,37 @@ Query: `department` (obrigatório), `status` (opcional), `page`, `size`.
 ```json
 { "content": [], "page": 0, "size": 20, "totalElements": 0, "totalPages": 0 }
 ```
+
+### Formato de erro (ADR 0009)
+`application/problem+json` (RFC 9457), com `type` igual a `about:blank` e
+`title` igual à frase do status HTTP. Mensagens em inglês.
+
+```json
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "A department with this name already exists.",
+  "instance": "/api/v1/departments",
+  "code": "DEPARTMENT_NAME_TAKEN"
+}
+```
+
+- `code`: estável, para o cliente decidir sem ler o texto. Mudar um
+  `code` existente é quebra de contrato.
+- `field`: só no `INVALID_FIELD`, com o nome do campo no JSON.
+- Nunca traz nome, e-mail nem detalhe interno (SQL, stack trace).
+
+| code | Status | Quando |
+|---|---|---|
+| `MALFORMED_REQUEST` | 400 | JSON inválido, tipo errado, id que não é UUID |
+| `INVALID_FIELD` | 400 | campo obrigatório vazio, longo demais ou fora do formato |
+| `DEPARTMENT_NAME_TAKEN` | 409 | nome de departamento já existe |
+| `DEPARTMENT_COST_CENTER_TAKEN` | 409 | centro de custo já existe |
+| `DEPARTMENT_NOT_FOUND` | 404 | departamento não existe |
+| `INTERNAL_ERROR` | 500 | erro inesperado |
+
+Cada recurso novo acrescenta seus códigos nesta tabela.
 
 ## 3. Eventos
 
@@ -169,6 +223,9 @@ Migrations Flyway em `src/main/resources/db/migration`, compatíveis com
 PostgreSQL e com H2 em modo PostgreSQL, sem índice sobre expressão
 (ADR 0007). Migration aplicada nunca é editada.
 
+Toda migration tem script de rollback em `db/rollback`, com o mesmo nome
+mais `_rollback_plan`, que não é executado pelo Flyway (ADR 0011).
+
 ## 5. Critérios de aceite
 1. Criar colaborador retorna 201 e, após a publicação, existe uma linha em
    `employee_events` com `EmployeeCreatedEvent`.
@@ -185,3 +242,4 @@ PostgreSQL e com H2 em modo PostgreSQL, sem índice sobre expressão
 10. Id que não é UUID retorna 400.
 11. Com o consumidor de histórico falhando sempre, a mensagem vai para
     `people.employee.dlq` depois de 3 tentativas.
+12. O `Location` devolvido no 201 responde 200 com o recurso criado.
