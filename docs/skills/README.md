@@ -17,10 +17,38 @@ primeiro o recurso é feito sem skill, depois o padrão aprovado vira skill.
 ## Skills
 
 ### new-use-case
-- **Problema:** _a preencher após o primeiro recurso (Department)_
-- **Por que esse recorte:**
-- **Conexões:** ADR 0001, ADR 0007, skill domain-event
+Arquivo: [.claude/skills/new-use-case/SKILL.md](../../.claude/skills/new-use-case/SKILL.md)
+
+- **Problema:** um caso de uso completo toca cerca de 15 arquivos de
+  produção em quatro camadas, mais migration, script de rollback e uns 8
+  testes. Sem a skill, o agente acerta o comportamento, mas erra a forma:
+  põe Bean Validation na Request, trata erro no controller, esquece o
+  `Persistable` ou o `saveAndFlush`, ou usa índice sobre `lower(...)`. O
+  build pega parte disso (ArchUnit, Checkstyle, testes de rollback), mas
+  não tudo, e cada erro custa uma rodada de revisão.
+- **Por que esse recorte:** um caso de uso, de ponta a ponta. É a unidade
+  que se repete (Position, Employee, novos recursos) e a que se revisa num
+  PR. Dividir por camada criaria skills que só funcionam juntas, e o agente
+  pularia uma. Juntar com eventos (`domain-event`) faria uma skill longa
+  demais para algo que só parte dos casos de uso precisa.
+- **Como foi feita:** extraída do Department, feito à mão e aprovado no
+  PR #3. Ela aponta para os arquivos do Department como exemplo vivo, em
+  vez de copiar código: se o padrão mudar no código, o exemplo muda junto.
+  A seção "Armadilhas" guarda os erros encontrados ao fazer o Department.
+- **Conexões:** ADR 0001 (camadas), 0007 (unicidade e chave normalizada),
+  0009 (erros e validação), 0010 (pacotes), 0011 (rollback). Salvaguardas
+  que conferem o resultado: ArchUnit, Checkstyle, JaCoCo,
+  `MigrationRollback*Test`. A skill `domain-event` complementa quando o
+  caso de uso gera evento.
 - **Como evoluir:**
+  - Cada uso registra no PR o que precisou ser corrigido; erro repetido
+    vira regra ou armadilha na skill (AI_USAGE.md, seção 5).
+  - Regra que dá para verificar automaticamente sai da skill e vai para o
+    ArchUnit, Checkstyle ou um teste. A skill guia; a salvaguarda garante.
+  - Mudança de padrão (nova ADR) muda primeiro o Department, depois a
+    skill, no mesmo PR.
+  - Se o Department deixar de ser o melhor exemplo de algum ponto, aponte
+    para o arquivo que for.
 
 ### domain-event
 - **Problema:** _a preencher após o primeiro evento_

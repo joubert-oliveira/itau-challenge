@@ -3,7 +3,7 @@
 Fase atual e próximos passos. Atualizado ao fim de cada fase.
 Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 
-## Fase atual: 2 — Department, sem skill
+## Fase atual: 3 — Position, com a skill `new-use-case`
 
 ## Fases
 
@@ -29,7 +29,7 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 ### 2. Department, sem skill
 - [x] Caso de uso completo (domain → interfaces), testes e migration
   (POST e GET por id; ADRs 0009 e 0010)
-- [ ] Extrair a skill `new-use-case` do padrão aprovado
+- [x] Extrair a skill `new-use-case` do padrão aprovado (PR #3 aprovado)
 
 ### 3. Position, com a skill `new-use-case`
 - [ ] Usar a skill e registrar o que ela errou
