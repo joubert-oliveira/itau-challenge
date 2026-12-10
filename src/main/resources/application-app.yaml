@@ -6,3 +6,22 @@ spring:
   datasource:
     # Sem URL, falha ao subir em vez de cair no H2 em memória.
     embedded-database-connection: none
+  kafka:
+    producer:
+      properties:
+        # Com o Kafka fora do ar, o envio falha em segundos e o publicador do
+        # outbox tenta de novo na rodada seguinte (ADR 0014), em vez de ficar
+        # preso no padrão de 60 s.
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+    consumer:
+      # Grupo novo lê o tópico desde o início: nenhum evento fica sem consumidor.
+      auto-offset-reset: earliest
+
+logging:
+  structured:
+    format:
+      # Log estruturado (JSON, formato ECS) nos containers; o consumidor de
+      # log grava eventId, eventType e employeeId como campos (spec, seção 3).
+      console: ecs

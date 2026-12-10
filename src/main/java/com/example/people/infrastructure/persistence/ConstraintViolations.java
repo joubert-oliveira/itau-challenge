@@ -34,6 +34,11 @@ public final class ConstraintViolations {
                 .orElseGet(() -> new UnmappedConstraintViolationException(constraintName(exception)));
     }
 
+    /** Diz se a violação foi da constraint {@code name} (minúsculas, como na migration). */
+    public static boolean violates(DataIntegrityViolationException exception, String name) {
+        return violatedConstraint(exception).contains(name);
+    }
+
     /**
      * Nome da constraint informado pelo Hibernate; se ausente, a mensagem do
      * banco. Em minúsculas: o PostgreSQL e o H2 escrevem os nomes de jeitos

@@ -12,10 +12,14 @@ import static org.mockito.Mockito.when;
 
 import com.example.people.domain.department.DepartmentRepository;
 import com.example.people.domain.employee.Employee;
+import com.example.people.domain.employee.EmployeeCreatedEvent;
 import com.example.people.domain.employee.EmployeeErrors;
 import com.example.people.domain.employee.EmployeeRepository;
+import com.example.people.domain.employee.EmployeeStatus;
 import com.example.people.domain.position.PositionRepository;
 import com.example.people.domain.shared.AlreadyExistsException;
+import com.example.people.domain.shared.DomainEvent;
+import com.example.people.domain.shared.EventOutbox;
 import com.example.people.domain.shared.InvalidFieldException;
 import com.example.people.domain.shared.UnprocessableReferenceException;
 import java.time.Clock;
@@ -35,8 +39,9 @@ class CreateEmployeeUseCaseTest {
     private final EmployeeRepository repository = mock(EmployeeRepository.class);
     private final DepartmentRepository departments = mock(DepartmentRepository.class);
     private final PositionRepository positions = mock(PositionRepository.class);
-    private final CreateEmployeeUseCase useCase =
-            new CreateEmployeeUseCase(repository, departments, positions, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final EventOutbox outbox = mock(EventOutbox.class);
+    private final CreateEmployeeUseCase useCase = new CreateEmployeeUseCase(repository, departments, positions,
+            outbox, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void referencesExist() {
@@ -58,6 +63,30 @@ class CreateEmployeeUseCaseTest {
         assertThat(result.positionId()).isEqualTo(POSITION_ID);
         assertThat(result.status()).isEqualTo("ACTIVE");
         assertThat(result.createdAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void appendsCreatedEventWithIdsOnly() {
+        EmployeeResult result = useCase.execute(command());
+
+        ArgumentCaptor<DomainEvent> appended = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(outbox).append(appended.capture());
+        assertThat(appended.getValue()).isInstanceOfSatisfying(EmployeeCreatedEvent.class, event -> {
+            assertThat(event.eventId()).isNotNull();
+            assertThat(event.employeeId()).isEqualTo(result.id());
+            assertThat(event.departmentId()).isEqualTo(DEPARTMENT_ID);
+            assertThat(event.positionId()).isEqualTo(POSITION_ID);
+            assertThat(event.status()).isEqualTo(EmployeeStatus.ACTIVE);
+            assertThat(event.occurredAt()).isEqualTo(NOW);
+        });
+    }
+
+    @Test
+    void doesNotAppendEventWhenSaveFails() {
+        doThrow(EmployeeErrors.emailTaken()).when(repository).save(any());
+
+        assertThatThrownBy(() -> useCase.execute(command())).isInstanceOf(AlreadyExistsException.class);
+        verifyNoInteractions(outbox);
     }
 
     @Test

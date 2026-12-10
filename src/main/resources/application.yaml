@@ -10,6 +10,17 @@ spring:
       # O schema vem só das migrations do Flyway.
       ddl-auto: validate
 
+people:
+  outbox:
+    # Publicador do outbox (ADR 0014): intervalo entre rodadas e tamanho do lote.
+    publish-interval-ms: 1000
+    batch-size: 100
+    relay:
+      enabled: true
+  kafka:
+    # Espera entre as 3 tentativas de um consumidor (ADR 0008).
+    retry-interval-ms: 1000
+
 logging:
   level:
     # O Hibernate loga a mensagem do banco em toda violação de constraint, e
