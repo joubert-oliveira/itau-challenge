@@ -23,6 +23,8 @@
 Início, antes das skills:
 
 Quando cada skill foi criada:
+- `new-use-case`: 2026-12-10, depois do Department feito à mão e aprovado
+  (PR #3), num PR separado para o histórico mostrar a ordem.
 
 ## 3. Decisões
 | # | Decisão | O que o agente sugeriu | O que eu decidi | Por quê | Referência |
@@ -58,7 +60,11 @@ Quando cada skill foi criada:
 ## 5. Evolução das skills
 
 ### new-use-case
-- Primeira versão:
+- Primeira versão: extraída do Department (PR #3) em 2026-12-10. Tabelas
+  de arquivos por camada apontando para o Department como exemplo, testes
+  esperados, verificação e armadilhas (relógio em milissegundos,
+  `Persistable`, `saveAndFlush`, nome da constraint em minúsculas, `type`
+  do problem+json).
 - Versão final:
 - Por quê:
 
