@@ -7,7 +7,8 @@ description: Cria um evento de domínio novo (gravado no outbox e publicado no K
 
 Implementa um evento ou um consumidor seguindo o padrão do
 `EmployeeCreatedEvent`, aprovado no PR #9. O código dele é o exemplo de
-referência: leia o arquivo correspondente antes de escrever cada um e
+referência para evento de criação; o `EmployeeStatusChangedEvent` (PR #11)
+é o exemplo para evento de **mudança de estado**: leia o arquivo correspondente antes de escrever cada um e
 mantenha a mesma forma. O caso de uso que gera o evento é feito com a
 skill `new-use-case`; esta skill cobre só a parte do evento.
 
@@ -39,6 +40,8 @@ Caminhos relativos a `src/main/java/com/example/people`.
 |---|---|---|
 | Evento | `domain/employee/EmployeeCreatedEvent.java` | `record` que implementa `domain/shared/DomainEvent`; `public static final String TYPE` com o nome da spec; construtor compacto com `Objects.requireNonNull` em tudo que é obrigatório; fábrica `of(..., Clock clock)` com `UUID.randomUUID()` e `Instant.now(clock)`; `aggregateId()` = employeeId (vira a chave no Kafka); status como enum do domínio |
 | Caso de uso | `application/employee/CreateEmployeeUseCase.java` | Recebe o port `EventOutbox` no construtor; chama `outbox.append(Evento.of(...))` **depois** do `save`, no mesmo método `@Transactional`; nunca publica direto no Kafka nem no Spring. Se a regra diz que não há evento num caso (nada mudou), não chame o `append` |
+| Transição de estado (evento de mudança) | `domain/employee/Employee.java` (`inactivate`), `domain/employee/EmployeeStatusChangedEvent.java`, `application/employee/InactivateEmployeeUseCase.java` | A entidade decide se muda: método que devolve `Optional<Entidade>` vazio quando nada muda; o caso de uso faz `ifPresent(novo -> { update; append })`. O evento leva o estado anterior e o novo, rejeita os dois iguais e tem fábrica `of(antes, depois, clock)` |
+| Concorrência (evento de mudança) | `EmployeeJpaRepository.findByIdForUpdate`, ADR 0015 | Leia com `findByIdForUpdate` (`@Lock(PESSIMISTIC_WRITE)`) dentro da transação: sem a trava, dois pedidos simultâneos leem o mesmo estado e geram dois eventos |
 | Envelope (escrita) | `infrastructure/messaging/EventEnvelopeCodec.java`, `write` | Um `case` novo no `switch` com um `record` de `data` próprio (`EmployeeCreatedData`), campos com os nomes da spec, enum como `name()`. Mudança em evento existente só **acrescenta** campos; quebra exige nova `version` (spec) |
 | Envelope (leitura) | `EventEnvelopeCodec.read` e `IncomingData` | Um ramo novo por `TYPE`, que monta `EmployeeEventMessage` (`previousStatus`/`newStatus`). Campo novo de `data` entra em `IncomingData`. Campo obrigatório ausente → `InvalidEventException` (vai direto para a DLQ) |
 | Spec | `docs/spec.md`, seção 3 | Linha na tabela de eventos e o JSON de `data` |
@@ -69,11 +72,12 @@ Caminhos relativos a `src/test/java/com/example/people`.
 | Teste | Exemplo | Cobre |
 |---|---|---|
 | Evento | `domain/employee/EmployeeCreatedEventTest.java` | campos, `TYPE`, `aggregateId`, data do `Clock`, ids diferentes, nulos; `toString` sem dados pessoais |
-| Caso de uso que gera | `application/employee/CreateEmployeeUseCaseTest.java` (`appendsCreatedEventWithIdsOnly`, `doesNotAppendEventWhenSaveFails`) | `append` com os campos certos; nenhum `append` quando o `save` falha ou quando a regra diz que não há evento |
+| Caso de uso que gera | `application/employee/CreateEmployeeUseCaseTest.java` (`appendsCreatedEventWithIdsOnly`, `doesNotAppendEventWhenSaveFails`), `InactivateEmployeeUseCaseTest.java` | `append` com os campos certos; nenhum `append` quando o `save`/`update` falha ou quando a regra diz que não há evento |
+| Concorrência | `EmployeeEventsIntegrationTest.concurrentInactivationsGenerateOneEvent`, `EmployeeEventsStandaloneTest.concurrentInactivationsGenerateOneEventInH2`, `infrastructure/messaging/Concurrently.java` | N pedidos simultâneos → um evento no outbox, no PostgreSQL e no H2. Confira que o teste **falha** sem a trava antes de confiar nele |
 | Envelope | `infrastructure/messaging/EventEnvelopeCodecTest.java` | JSON igual à spec (`data` com exatamente os campos), ida e volta, campo desconhecido ignorado, ilegível → `InvalidEventException` |
 | Consumidor (lógica) | `application/employee/RecordEmployeeHistoryUseCaseTest.java` | grava; repetido pela consulta; repetido pela constraint; valor inválido não grava |
 | Consumidor Spring | `infrastructure/messaging/EmployeeEventSpringConsumerTest.java` | entrega a todos; falha de um não para os outros; ilegível só loga |
-| Ponta a ponta (app) | `infrastructure/messaging/EmployeeEventsIntegrationTest.java` | `@IntegrationTest` + Awaitility: a ação gera a linha esperada; outbox com `published_at`; log com os campos e sem dados pessoais; repetido com o padrão do **sentinela** (mesma chave, mesma partição) |
+| Ponta a ponta (app) | `infrastructure/messaging/EmployeeEventsIntegrationTest.java` | `@IntegrationTest` + Awaitility: a ação gera a linha esperada; outbox com `published_at`; log com os campos e sem dados pessoais; repetido com o padrão do **sentinela** (mesma chave, mesma partição). "Não gera evento" se prova contando no `outbox`, que é gravado na transação: determinístico, sem esperar o Kafka (`inactivationIsRecordedOnce`) |
 | Ponta a ponta (standalone) | `infrastructure/messaging/EmployeeEventsStandaloneTest.java` | `@StandaloneTest`: o mesmo resultado no H2 |
 | Persistência | `EmployeeHistoryRepositoryAdapterIntegrationTest.java`, `EmployeeHistoryRepositoryAdapterH2Test.java` | repetido devolve `false` no PostgreSQL e no H2 |
 
@@ -111,6 +115,8 @@ qualquer evento: não os duplique por evento.
 - O log do perfil `app` é JSON (ECS): procure `"campo":"valor"`, não o
   texto da mensagem.
 - `UUID.compareTo` ordena diferente do PostgreSQL: compare `toString()`.
+- Evento de mudança sem trava na leitura: dois pedidos ao mesmo tempo
+  viram dois eventos (ADR 0015).
 
 ## 6. PR
 

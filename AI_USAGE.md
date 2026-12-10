@@ -4,23 +4,69 @@
 > linha na seção 4 na hora em que acontecer.
 
 ## 1. Setup
-- Ferramentas e modelos, e por que cada um:
+- Ferramentas e modelos, e por que cada um: trabalhei com dois agentes,
+  cada um com um papel.
+  - Agente de codificação: Claude Code (modelo Claude Opus 5.5) dentro do
+    VS Code, com o `gh` para PRs e CI. Ele escreveu código, testes e
+    documentação e levantou as lacunas da spec em cada fase.
+  - Agente de contexto: Claude Sonnet [5.5]. Usei para pensar as
+    decisões antes de responder ao agente de codificação: comparar os
+    trade-offs que ele trazia, questionar as recomendações e chegar à
+    minha escolha.
+  - Por que um modelo diferente: quis que a segunda opinião viesse de
+    outro modelo, e não de outra instância do mesmo. O mesmo modelo nos
+    dois papéis tenderia a repetir o raciocínio e a concordar com as
+    próprias recomendações; com outro modelo, as discordâncias apareciam
+    e me obrigavam a pensar no porquê de cada escolha. O Sonnet também é
+    mais rápido e mais barato, o que combina com o vai e vem de uma
+    conversa de decisão, enquanto o Opus ficava com o trabalho mais
+    pesado de implementar e manter o padrão em muitos arquivos.
+  - Os dois são da mesma família (Claude), então a independência não é
+    total: separei também o contexto. O agente de contexto via a spec,
+    as ADRs, o enunciado e as pendências levantadas, mas não o código,
+    para julgar as decisões pelo problema, e não pela implementação.
 - O que foi configurado no agente (contexto, skills, automações, integrações) e por quê:
-  - `CLAUDE.md`:
-  - `.claude/settings.json`:
-  - Skills:
+  - `CLAUDE.md`: as regras que valem em qualquer conversa: onde está a
+    fonte da verdade (spec e ADRs), a arquitetura em camadas, convenções
+    de nome, testes, Git e, principalmente, "se a spec não cobre, pare e
+    pergunte" e "não invente regra de negócio". Ele foi crescendo com o
+    projeto: entraram a regra de pacotes (ADR 0010), a de erros (ADR 0009)
+    e a do script de rollback de migration, que foi pedido meu.
+  - `.claude/settings.json`: o agente roda Gradle e comandos de leitura do
+    Git sem pedir; commit, push, PR e `docker compose up/down` pedem minha
+    confirmação; e algumas coisas são bloqueadas de vez: ler `.env` e
+    segredos, force push, push na main, `git reset --hard`, merge de PR,
+    apagar o repositório e acessar a internet por `curl`/`wget`. O merge
+    ficou sempre comigo.
+  - `docs/decisions.md`: as decisões gerais tomadas antes de qualquer
+    código: stack (Java 21, Spring Boot, PostgreSQL com H2 no standalone,
+    Kafka com Spring Events como alternativa), arquitetura hexagonal,
+    outbox para os eventos, estratégia de testes e cobertura, e quais
+    skills o projeto teria. Com isso definido de partida, o agente não
+    escolhia stack nem arquitetura por conta própria; o trabalho dele era
+    implementar dentro dessas escolhas e apontar quando algo não fechasse.
+    As versões exatas das bibliotecas foram conferidas e registradas ali
+    na fase 1.
+  - Skills: duas, `new-use-case` e `domain-event`. A regra que eu impus foi
+    que skill só nasce depois que o padrão foi feito sem ela e aprovado
+    por mim, e que cada uso registra o que faltou (seção 5).
 
 ## 2. Divisão do trabalho
 | Parte | Skill / agente livre / eu / ambos | Por quê |
 |---|---|---|
-| PRD, spec e ADRs | | |
-| Esqueleto do projeto | | |
-| Department | | |
-| Position e Employee | | |
-| Eventos e outbox | | |
-| Docker e CI | | |
+| PRD, spec e ADRs | ambos | O agente redigiu e levantou as lacunas com trade-offs; eu decidi cada uma |
+| Esqueleto do projeto | agente livre, com minha revisão | Trabalho de configuração (Gradle, ArchUnit, Checkstyle, JaCoCo, CI), onde as salvaguardas dizem se ficou certo |
+| Department | agente livre, sem skill, com minha revisão | Era o padrão de referência: precisava nascer revisado linha a linha antes de virar skill |
+| Position e Employee | skill `new-use-case` | O padrão já estava aprovado; a skill evitava refazer as mesmas escolhas e mostrou o que ainda faltava nela |
+| Eventos e outbox | agente livre (criação), depois skill `domain-event` (inativação) | Mesma lógica do Department: primeiro o padrão revisado, depois a skill |
+| Docker e CI | agente livre | CI feito no esqueleto; Docker é feito uma vez só e não justifica skill |
 
-Início, antes das skills:
+Início, antes das skills: as fases 0 a 2 foram sem skill. Na fase 0 o
+agente montou spec, ADRs e plano, e eu respondi uma pendência de cada vez
+(unicidade, DLQ, formato de erro, nome do repositório...). Na fase 1 veio
+o esqueleto com as salvaguardas já falhando o build. Na fase 2 o
+Department foi escrito pelo agente, mas cada decisão de desenho passou por
+mim, e foi nesse PR que pedi o script de rollback para toda migration.
 
 Quando cada skill foi criada:
 - `new-use-case`: 2026-12-10, depois do Department feito à mão e aprovado
@@ -37,7 +83,7 @@ Quando cada skill foi criada:
 | 4 | Exemplo `?department=RH` | Manter nome exato e usar "RH" nos exemplos | Aceito | Segue o enunciado sem inventar regra | spec §2 |
 | 5 | `{id}` que não é UUID | 400 problem+json | Aceito | Separa erro do cliente de recurso ausente | spec §2 |
 | 6 | `outbox.id` | Igual ao `eventId` | Aceito | Um id só para rastrear outbox, Kafka e histórico | spec §3 |
-| 7 | Como obter o Gradle Wrapper (curl bloqueado) | Eu gerar o zip no start.spring.io e entregar ao agente | Liberar um download pontual: tirar a regra do `settings.json`, baixar e restaurar | | PR #2 |
+| 7 | Como obter o Gradle Wrapper (curl bloqueado) | Eu gerar o zip no start.spring.io e entregar ao agente | Liberar um download pontual: tirar a regra do `settings.json`, baixar e restaurar | Mais rápido que eu gerar o zip à mão, sem abrir mão da regra | PR #2 |
 | 8 | Módulos Gradle | Um módulo, camadas pelo ArchUnit | Aceito | Build simples; a skill gera tudo num lugar | ADR 0001 |
 | 9 | Checkstyle | Configuração enxuta própria, falhando o build | Aceito | Só regras com motivo; sem ruído de formatação | `config/checkstyle` |
 | 10 | Perfil padrão | `app` (PostgreSQL); `standalone` explícito | Aceito, com `bootRun` dos dois perfis no README | ADR 0002 diz PostgreSQL padrão | README |
@@ -48,8 +94,8 @@ Quando cada skill foi criada:
 | 15 | Constraint violada | Adapter traduz pelo nome da constraint | Aceito | Mesma mensagem do serviço; FK não vira 409 | ADR 0009 |
 | 16 | Pacotes | Camada primeiro, recurso depois | Aceito | ArchUnit sem mudança | ADR 0010 |
 | 17 | Cobertura | `build`: 80% em domain e application (unitários); CI: 80% total | Aceito | Build local útil sem Docker | decisions.md |
-| 18 | Rollback de migrations | (pedido meu) | Toda migration com script `_rollback_plan` em pasta separada, não executado no merge | | ADR 0011 |
-| 19 | Detalhes do rollback | Pasta `db/rollback` fora do classpath; script apaga a versão em `flyway_schema_history`; testes de convenção e de execução | | | ADR 0011 |
+| 18 | Rollback de migrations | (pedido meu) | Toda migration com script `_rollback_plan` em pasta separada, não executado no merge | Flyway só anda para frente; o plano de volta tem de existir antes de precisar dele | ADR 0011 |
+| 19 | Detalhes do rollback | Pasta `db/rollback` fora do classpath; script apaga a versão em `flyway_schema_history`; testes de convenção e de execução | Aceito (aprovado no PR #3) | O script fica fora do jar, e os testes garantem que ele existe e funciona | ADR 0011 |
 | 20 | Departamento ou cargo inexistente | Exceção nova `UnprocessableReferenceException` (422, com `field`) e códigos `EMPLOYEE_DEPARTMENT_NOT_FOUND`/`EMPLOYEE_POSITION_NOT_FOUND`; FK traduzida no mesmo 422 | Aceito | Um `code` não muda de status conforme o endpoint | ADR 0012 |
 | 21 | Formato do e-mail | Regex pragmática `algo@dominio.tld`, trim, minúsculas, até 254 | Aceito | Quem prova o endereço é o envio, não a regex | spec §1 |
 | 22 | `departmentId` que não é UUID | Campo `UUID` na request: `MALFORMED_REQUEST`; ausente: `INVALID_FIELD` | Aceito | Igual ao `{id}` do caminho; formato não é regra de negócio | ADR 0012 |
@@ -73,11 +119,82 @@ Quando cada skill foi criada:
 
 ## 4. Intervenções (mínimo 5)
 
-### Intervenção 1
-- O que o agente fez:
-- Como foi detectado:
-- Como corrigi:
-- O que mudei para que não acontecesse de novo:
+### Intervenção 1: perguntas num formato que eu não queria
+- O que o agente fez: no começo, levava as decisões em caixas de múltipla
+  escolha, uma atrás da outra.
+- Como foi detectado: na hora. Eu queria ver o trade-off de cada item
+  antes de escolher, e a caixa escondia o raciocínio.
+- Como corrigi: recusei a caixa e pedi as pendências em texto, numeradas,
+  com o trade-off e uma recomendação em cada.
+- O que mudei para que não acontecesse de novo: virou o jeito de trabalhar
+  do projeto. Cada fase começa com as lacunas numeradas e eu respondo item
+  a item; o passo 0 das duas skills formaliza isso ("pare e pergunte").
+
+### Intervenção 2: download do Gradle Wrapper bloqueado
+- O que o agente fez: precisava do wrapper e o `curl` estava bloqueado
+  pelo `settings.json`. Sugeriu que eu gerasse o zip no start.spring.io e
+  entregasse a ele.
+- Como foi detectado: o próprio bloqueio. Tentei rodar o comando pelo
+  chat com `!`, mas na extensão do VS Code isso não executa.
+- Como corrigi: liberei um download pontual: o agente tirou a regra do
+  `curl`, baixou, extraiu e devolveu a regra exatamente como estava.
+- O que mudei para que não acontecesse de novo: a decisão ficou registrada
+  (decisão 7) e a regra continua lá. Exceção é pontual e eu peço
+  explicitamente; o agente não contorna bloqueio por outro caminho.
+
+### Intervenção 3: migration sem plano de volta
+- O que o agente fez: entregou o Department com a migration, mas sem
+  nenhum caminho para desfazê-la.
+- Como foi detectado: na revisão do PR #3. Flyway Community só anda para
+  frente, e eu não queria descobrir isso com produção quebrada.
+- Como corrigi: pedi que toda migration tivesse um script de rollback em
+  pasta separada, com o mesmo nome mais `_rollback_plan`, sem rodar no
+  merge.
+- O que mudei para que não acontecesse de novo: ADR 0011, regra no
+  `CLAUDE.md`, linha no template de PR e dois testes:
+  `MigrationRollbackConventionTest` quebra o build se faltar o script, e
+  `MigrationRollbackIntegrationTest` roda os rollbacks no PostgreSQL de
+  verdade. Testamos as duas salvaguardas sabotando de propósito.
+
+### Intervenção 4: o agente escrevendo por mim
+- O que o agente fez: preencheu a coluna "O que eu decidi" de uma decisão
+  que eu ainda não tinha aprovado (decisão 19) e, na descrição do PR #1,
+  atribuiu a si mesmo uma proposta (índice sobre `lower(...)`) que ele
+  não tinha feito.
+- Como foi detectado: lendo o diário e a descrição do PR antes de aprovar.
+- Como corrigi: a coluna foi limpa e a descrição do PR corrigida.
+- O que mudei para que não acontecesse de novo: a coluna de decisão só é
+  preenchida com o que eu disse de fato; quando a decisão é minha, o
+  registro diz "pedido meu".
+
+### Intervenção 5: afirmações sem verificação
+- O que o agente fez: em dois momentos afirmou coisas que não tinha
+  conferido. Na ADR 0015 cravou que o `LOCK_TIMEOUT` padrão do H2 é 1 s;
+  antes, um teste esperava um texto de erro que não era o que o Spring
+  realmente produz.
+- Como foi detectado: o teste falhou no primeiro caso; no segundo, o
+  próprio agente revisou a ADR antes do commit e percebeu que não tinha
+  fonte para o número.
+- Como corrigi: o teste passou a verificar a mensagem real; o número saiu
+  da ADR, que ficou só com o que foi comprovado.
+- O que mudei para que não acontecesse de novo: a regra do `CLAUDE.md`
+  ("se não tiver certeza de versão ou API, diga") passou a ser cobrada nas
+  revisões. Nos eventos funcionou: o agente avisou que não sabia se o log
+  JSON do Spring Boot incluía os campos e conferiu na classe e num teste
+  antes de depender disso (decisão 33).
+
+### Intervenção 6: vazamento de e-mail no log
+- O que o agente fez: eu tinha aprovado tirar a causa original das
+  violações de constraint desconhecidas, para não levar o e-mail ao log.
+  Rodando os testes, o agente achou um segundo vazamento que ninguém tinha
+  previsto: o Hibernate loga a mensagem do banco, com o valor da linha,
+  em toda violação.
+- Como foi detectado: o agente procurou o e-mail de teste na saída dos
+  testes e encontrou.
+- Como corrigi: aceitei estender a decisão: logger do Hibernate desligado,
+  e testes que capturam a saída e falham se o e-mail aparecer.
+- O que mudei para que não acontecesse de novo: ADR 0013 e uma armadilha
+  na skill `new-use-case`, para ninguém religar esse logger.
 
 ## 5. Evolução das skills
 
@@ -148,8 +265,18 @@ Quando cada skill foi criada:
     `code` com `required = true`.
   - O passo 0 também passou a citar as ADRs 0005, 0012 e 0013 e a pedir a
     regra de desempate da ordem.
-- Versão final:
-- Por quê:
+- Quarta versão (depois da fase 5, junto com a `domain-event` v2):
+  atualização de registro existente e DELETE (ver a seção da
+  `domain-event`).
+- Versão final: v4. Arquivos por camada com Department, Position e
+  Employee como exemplos, lista fechada, unicidade por campo e por par,
+  referência entre agregados (422), listagem paginada, dados pessoais,
+  atualização de registro e onze armadilhas reais.
+- Por quê: cada recurso trouxe um tipo de problema que o anterior não
+  tinha, e cada versão saiu do que faltou de verdade, nunca de
+  imaginação. Da segunda versão em diante, o passo 0 foi o que mais
+  valeu: a skill parou antes do código em todos os usos e as decisões
+  ficaram comigo.
 
 ### domain-event
 - Primeira versão: extraída do `EmployeeCreatedEvent` (PR #9) em
@@ -178,21 +305,88 @@ Quando cada skill foi criada:
     4. (`new-use-case`) Atualização de registro existente: o `Persistable`
        com `isNew = true` faria INSERT; foi preciso `markNotNew()` antes do
        `saveAndFlush`. E o endpoint DELETE (204 sem corpo) não tem exemplo.
-- Versão final:
-- Por quê:
+- Segunda versão (depois da fase 5, PR separado), nas duas skills:
+  - `domain-event`: transição de estado na entidade (`Optional` vazio
+    quando nada muda), evento com estado anterior e novo, leitura com
+    trava, teste de concorrência (que precisa falhar sem a trava) e
+    "não gera evento" contado no outbox. O `EmployeeStatusChangedEvent`
+    virou o segundo exemplo.
+  - `new-use-case`: atualização de registro (`update` com `markNotNew`),
+    DELETE com 204 e a armadilha do INSERT no lugar do UPDATE.
+- Versão final: v2, a do fim da fase 5. Tem as duas tarefas (evento novo
+  e consumidor novo), os dois exemplos (criação e mudança de estado), a
+  trava na leitura, o teste de concorrência e o que **não** muda por
+  evento.
+- Por quê: o primeiro uso mostrou que "evento" não é uma coisa só. Criar e
+  mudar estado têm riscos diferentes, e o de mudar estado (dois pedidos
+  gerando dois eventos) não aparece em teste comum. Coloquei na skill a
+  exigência de que o teste de concorrência falhe sem a trava, porque um
+  teste que nunca falha não prova nada.
 
 ## 6. Prompts e skills
-- Funcionou 1:
-- Funcionou 2:
-- Falhou e como foi reescrito:
+- Funcionou 1: "para cada pendência que tiver, me mostre o trade-off;
+  sempre atualizando spec e ADR quando necessário e marcando o item no
+  PLAN.md". Foi o prompt da fase 0 e virou o contrato do projeto inteiro:
+  toda fase começou com a lista de lacunas, e nenhuma regra de negócio
+  entrou sem eu ver.
+- Funcionou 2: responder item a item ("1) seguir o recomendado, 2) liberar
+  um download pontual..."). É curto para mim, deixa registrado o que eu
+  escolhi e o agente consegue levar cada resposta para a spec, a ADR e
+  esta tabela de decisões.
+- Falhou e como foi reescrito: "agora vamos seguir para o próximo item do plan"
+  sozinho gerou uma sequência de caixas de múltipla escolha que eu recusei
+  (intervenção 1). Reescrevi pedindo as pendências em texto, numeradas,
+  com trade-off e recomendação, e o pedido curto passou a funcionar porque
+  o formato já estava combinado.
 
 ## 7. Verificação
+- CI obrigatório na main (ruleset), com build, testes de integração com
+  Testcontainers e cobertura mínima de 80%. Nenhum PR entrou vermelho.
+- Salvaguardas testadas por sabotagem, não só confiadas: uma violação de
+  Checkstyle quebrou o build; um rollback renomeado quebrou o teste de
+  convenção; um `DELETE` removido do rollback quebrou o teste de execução;
+  a trava da inativação removida fez o teste de concorrência falhar.
+- `ArchitectureRulesTest`: as regras do ArchUnit são testadas contra
+  classes que as violam de propósito, para uma regra não parar de
+  verificar sem ninguém perceber.
+- Dados pessoais: testes que capturam a saída e falham se o e-mail
+  aparecer no log, no PostgreSQL e no H2.
+- Skills: a cada versão, um script conferiu que todo arquivo e teste
+  citado existe no repositório.
+- Critérios de aceite da spec com teste nomeado no PR (ex.: Kafka pausado
+  no meio do teste, consumidor que sempre falha indo para a DLQ).
+- Li todo PR antes de mergear; o merge é bloqueado para o agente.
 
 ## 8. O que eu não deleguei, e por quê
+- Regras de negócio e decisões de desenho: todas as 39 da seção 3 foram
+  minhas, mesmo quando segui a recomendação. O enunciado é meu problema;
+  o agente propõe, eu decido.
+- Merge: bloqueado no `settings.json`. É o último ponto em que eu olho o
+  que vai para a main.
+- Permissões do agente: o que ele pode, o que pede e o que é proibido.
+  Abrir exceção (o download do wrapper) foi decisão minha, pontual.
+- Quando uma skill nasce e quando muda: só depois de um padrão aprovado
+  ou de um uso real que mostrou o que faltava.
+- Regras novas de processo, como o rollback de migration: vieram da minha
+  experiência com o que dá errado em produção.
 
 ## 9. Números
-- Tempo total aproximado:
-- % estimada de código escrito por agentes:
-- Custo estimado:
+- Tempo total aproximado: cerca de 13 horas corridas em dois dias, pelo
+  histórico de commits (09/12 à tarde para a fase 0; 10/12 do começo da
+  manhã até a fase 5). [conferir: não desconta pausas]
+- % estimada de código escrito por agentes: praticamente todo, perto de
+  100% do código e da maior parte da documentação. A minha parte foi
+  decidir, revisar e corrigir o rumo.
+- Custo estimado: [preencher]
 
 ## 10. O que eu faria diferente
+- Combinaria o formato das perguntas logo no primeiro prompt, em vez de
+  descobrir no meio da fase 0.
+- Colocaria o rollback de migration e o cuidado com dados pessoais em log
+  já na fase 0. Os dois apareceram depois, e o segundo só porque o agente
+  procurou o e-mail na saída dos testes.
+- Pediria a verificação periódica das skills antes da última fase. Hoje
+  ela depende de eu lembrar de rodar.
+- Pensaria mais cedo no custo dos testes de integração: cada contexto
+  Spring separado sobe containers novos, e a suíte foi ficando mais lenta
+  a cada fase.
