@@ -34,7 +34,11 @@
     confirmação; e algumas coisas são bloqueadas de vez: ler `.env` e
     segredos, force push, push na main, `git reset --hard`, merge de PR,
     apagar o repositório e acessar a internet por `curl`/`wget`. O merge
-    ficou sempre comigo.
+    ficou sempre comigo. Depois de uma revisão externa, o agente também
+    deixou de poder editar o próprio `settings.json`, e mudar os arquivos
+    de build passou a pedir minha confirmação, porque o `./gradlew`
+    liberado sem pergunta, junto com o build editável, era um jeito de
+    rodar qualquer coisa (intervenção 7).
   - `docs/decisions.md`: as decisões gerais tomadas antes de qualquer
     código: stack (Java 21, Spring Boot, PostgreSQL com H2 no standalone,
     Kafka com Spring Events como alternativa), arquitetura hexagonal,
@@ -74,52 +78,51 @@ Quando cada skill foi criada:
 ## 3. Decisões
 | # | Decisão | O que o agente sugeriu | O que eu decidi | Por quê | Referência |
 |---|---|---|---|---|---|
-| 1 | Unicidade ignorando maiúsculas | Nome de departamento e título + nível sem diferenciar maiúsculas, após trim; centro de custo em maiúsculas | Aceito | Evita "RH" e "rh" duplicados; coerente com o e-mail | ADR 0007 |
-| 2 | Mecanismo da unicidade no banco | Coluna de chave normalizada com `UNIQUE`, em vez de índice sobre `lower(...)` (o agente não confirmou o suporte do H2) | Aceito | Mesmo SQL no PostgreSQL e no H2 (ADR 0002) | ADR 0007 |
-| 3 | Falha nos consumidores | 3 tentativas + `people.employee.dlq`; standalone só loga | Aceito | Não trava a partição e não perde o evento | ADR 0008 |
-| 4 | Exemplo `?department=RH` | Manter nome exato e usar "RH" nos exemplos | Aceito | Segue o enunciado sem inventar regra | spec §2 |
-| 5 | `{id}` que não é UUID | 400 problem+json | Aceito | Separa erro do cliente de recurso ausente | spec §2 |
-| 6 | `outbox.id` | Igual ao `eventId` | Aceito | Um id só para rastrear outbox, Kafka e histórico | spec §3 |
-| 7 | Como obter o Gradle Wrapper (curl bloqueado) | Eu gerar o zip no start.spring.io e entregar ao agente | Liberar um download pontual: tirar a regra do `settings.json`, baixar e restaurar | Mais rápido que eu gerar o zip à mão, sem abrir mão da regra | PR #2 |
-| 8 | Módulos Gradle | Um módulo, camadas pelo ArchUnit | Aceito | Build simples; a skill gera tudo num lugar | ADR 0001 |
-| 9 | Checkstyle | Configuração enxuta própria, falhando o build | Aceito | Só regras com motivo; sem ruído de formatação | `config/checkstyle` |
-| 10 | Perfil padrão | `app` (PostgreSQL); `standalone` explícito | Aceito, com `bootRun` dos dois perfis no README | ADR 0002 diz PostgreSQL padrão | README |
-| 11 | `Location` sem GET correspondente | Criar `GET /{id}` para os três recursos | Aceito | `Location` útil, sem link quebrado | spec §2 |
-| 12 | `createdAt` de Department e Position | Definido pelo domínio com `Clock`, exposto na resposta | Aceito | Mesmo tratamento do Employee; testável | spec §1 |
-| 13 | Formato de erro | problem+json com `code` estável; mensagens em inglês | Aceito | Cliente decide pelo `code`, não pelo texto | ADR 0009 |
-| 14 | Onde validar | Só no domínio, sem Bean Validation na Request | Aceito | Regra num lugar só | ADR 0009 |
-| 15 | Constraint violada | Adapter traduz pelo nome da constraint | Aceito | Mesma mensagem do serviço; FK não vira 409 | ADR 0009 |
-| 16 | Pacotes | Camada primeiro, recurso depois | Aceito | ArchUnit sem mudança | ADR 0010 |
-| 17 | Cobertura | `build`: 80% em domain e application (unitários); CI: 80% total | Aceito | Build local útil sem Docker | decisions.md |
-| 18 | Rollback de migrations | (pedido meu) | Toda migration com script `_rollback_plan` em pasta separada, não executado no merge | Flyway só anda para frente; o plano de volta tem de existir antes de precisar dele | ADR 0011 |
-| 19 | Detalhes do rollback | Pasta `db/rollback` fora do classpath; script apaga a versão em `flyway_schema_history`; testes de convenção e de execução | Aceito (aprovado no PR #3) | O script fica fora do jar, e os testes garantem que ele existe e funciona | ADR 0011 |
-| 20 | Departamento ou cargo inexistente | Exceção nova `UnprocessableReferenceException` (422, com `field`) e códigos `EMPLOYEE_DEPARTMENT_NOT_FOUND`/`EMPLOYEE_POSITION_NOT_FOUND`; FK traduzida no mesmo 422 | Aceito | Um `code` não muda de status conforme o endpoint | ADR 0012 |
-| 21 | Formato do e-mail | Regex pragmática `algo@dominio.tld`, trim, minúsculas, até 254 | Aceito | Quem prova o endereço é o envio, não a regex | spec §1 |
-| 22 | `departmentId` que não é UUID | Campo `UUID` na request: `MALFORMED_REQUEST`; ausente: `INVALID_FIELD` | Aceito | Igual ao `{id}` do caminho; formato não é regra de negócio | ADR 0012 |
-| 23 | Resposta do colaborador | Ids planos de departamento e cargo | Aceito | Sem join nem acoplamento entre agregados | spec §2 |
-| 24 | Ordem da lista e da busca | Por `name_key` (minúsculas) e depois `id` | Aceito | Mesma ordem no PostgreSQL e no H2; paginação estável | spec §2 |
-| 25 | `status`, `page` e `size` inválidos | 400 `INVALID_FIELD`, sem ajuste silencioso; `status` sem diferenciar maiúsculas | Aceito | O cliente vê o erro em vez de receber outra página | spec §2 |
-| 26 | Fase 4 em dois PRs | Employee agora; outbox, evento e consumidores no seguinte | Aceito | PRs revisáveis; o PLAN já separava os itens | PLAN |
-| 27 | Dados pessoais em log de erro | Constraint sem tradução sem a causa original. Ao rodar os testes, o agente achou um segundo vazamento: o Hibernate loga a mensagem do banco, com o e-mail, em toda violação; logger desligado | Aceito (o segundo ponto entrou na mesma decisão) | ADR 0005 valia só no papel para o log do Hibernate | ADR 0013 |
-| 28 | Várias instâncias lendo o outbox | Sem trava; duplicata tolerada pelos consumidores (sem confirmação do `SKIP LOCKED` no H2) | Aceito | Duplicar é aceitável, perder não | ADR 0014 |
-| 29 | Kafka fora ao publicar | Lote de 100 a cada 1 s; para na primeira falha; timeouts do produtor de 5 a 10 s | Aceito | Mantém a ordem por colaborador | ADR 0014 |
-| 30 | Formato da mensagem | Envelope JSON como texto, chave employeeId, mesmo texto no Spring Events | Aceito | Um formato para os dois consumidores | spec §3 |
-| 31 | Histórico da criação | `previous_status` nulo, `new_status` = ACTIVE; consulta + constraint para repetidos | Aceito | Sem inventar status anterior | spec §3 |
-| 32 | Retentativas e DLQ | 3 no total, 1 s; ilegível direto para a DLQ; tópicos com 3 partições | Aceito | Retentar ilegível não muda o resultado | ADR 0014 |
-| 33 | Log estruturado | Pares chave-valor do SLF4J + JSON ECS do Boot no perfil `app` (o agente disse não ter certeza do suporte e conferiu na classe e num teste) | Aceito | Sem dependência nova | ADR 0014 |
-| 34 | Teste do Kafka fora | Pausar o container num contexto próprio | Aceito | Prova o comportamento real | `KafkaOutageIntegrationTest` |
-| 35 | Teste do consumidor falhando | Mock do consumidor de histórico, contexto próprio | Aceito | Conta as 3 tentativas e lê a DLQ | `ConsumerFailureIntegrationTest` |
-| 36 | Limpeza do outbox | Fora desta entrega, como limitação documentada | Aceito | Fora do escopo do enunciado | ADR 0014 |
-| 37 | Dois DELETE simultâneos | Trava de linha na leitura (`FOR UPDATE`), regra no domínio | Aceito | Sem migration nem erro novo; teste com 8 pedidos falha sem a trava | ADR 0015 |
-| 38 | Data da inativação no colaborador | Não criar; fica no histórico | Aceito | Não inventar campo fora do enunciado | spec §1 |
-| 39 | E-mail de inativo | Continua único (409) | Aceito | Liberar mexeria na ADR 0007 sem reativação | spec §1 |
-| 40 | Senha do PostgreSQL no compose | Vem de `.env` fora do Git, sem valor padrão; o compose para sem ela | Aceito | Senha no código é proibida; custa um passo antes do `up` | ADR 0016 |
-| 41 | Imagem do Kafka no compose | `apache/kafka:4.4.0` (JVM), um nó KRaft | Aceito | Mesma versão dos testes, imagem padrão | ADR 0016 |
-| 42 | Portas expostas | Só a 8080; banco e Kafka na rede interna | Aceito | Menos portas abertas e um listener só no Kafka | ADR 0016 |
-| 43 | Ordem de subida e dados | Healthcheck nos três serviços, app depois dos outros, volume nomeado | Aceito | `up --wait` só termina com tudo pronto | ADR 0016 |
-| 44 | Build da imagem | Compila dentro do Docker, jar em camadas, sem root | Aceito | Só Docker na máquina; camadas aceleram rebuild | ADR 0016 |
-| 45 | Prova contínua do critério 9 | CI sobe o compose e roda um teste de fumaça | Aceito | Sem isso, o compose quebra sem ninguém ver | ADR 0016 |
-| 46 | Verificação periódica das skills | Três opções: só conferência de referências no build; essa conferência mais um teste real com o agente, rodado à mão; ou o teste real mensal no CI | Só a conferência no build | Sem custo e roda sempre; o teste real fica como evolução | docs/skills/README.md |
+| 1 | Unicidade ignorando maiúsculas | Nome de departamento e título + nível sem diferenciar maiúsculas, após trim; centro de custo em maiúsculas | Aceito após pesquisar os trade-offs no agente de contexto | Evita "RH" e "rh" duplicados; coerente com o e-mail | ADR 0007 |
+| 2 | Mecanismo da unicidade no banco | Coluna de chave normalizada com `UNIQUE`, em vez de índice sobre `lower(...)` (o agente não confirmou o suporte do H2) | Aceito após pesquisar os trade-offs no agente de contexto | Mesmo SQL no PostgreSQL e no H2 (ADR 0002) | ADR 0007 |
+| 3 | Falha nos consumidores | 3 tentativas + `people.employee.dlq`; standalone só loga | Aceito após pesquisar os trade-offs no agente de contexto | Não trava a partição e não perde o evento | ADR 0008 |
+| 4 | Exemplo `?department=RH` | Manter nome exato e usar "RH" nos exemplos | Aceito após pesquisar os trade-offs no agente de contexto | Segue o enunciado sem inventar regra | spec §2 |
+| 5 | `{id}` que não é UUID | 400 problem+json | Aceito após pesquisar os trade-offs no agente de contexto | Separa erro do cliente de recurso ausente | spec §2 |
+| 6 | `outbox.id` | Igual ao `eventId` | Aceito após pesquisar os trade-offs no agente de contexto | Um id só para rastrear outbox, Kafka e histórico | spec §3 |
+| 7 | Módulos Gradle | Um módulo, camadas pelo ArchUnit | Aceito após pesquisar os trade-offs no agente de contexto | Build simples; a skill gera tudo num lugar | ADR 0001 |
+| 8 | Checkstyle | Configuração enxuta própria, falhando o build | Aceito após pesquisar os trade-offs no agente de contexto | Só regras com motivo; sem ruído de formatação | `config/checkstyle` |
+| 9 | Perfil padrão | `app` (PostgreSQL); `standalone` explícito | Aceito após pesquisar os trade-offs no agente de contexto, com `bootRun` dos dois perfis no README | ADR 0002 diz PostgreSQL padrão | README |
+| 10 | `Location` sem GET correspondente | Criar `GET /{id}` para os três recursos | Aceito após pesquisar os trade-offs no agente de contexto | `Location` útil, sem link quebrado | spec §2 |
+| 11 | `createdAt` de Department e Position | Definido pelo domínio com `Clock`, exposto na resposta | Aceito após pesquisar os trade-offs no agente de contexto | Mesmo tratamento do Employee; testável | spec §1 |
+| 12 | Formato de erro | problem+json com `code` estável; mensagens em inglês | Aceito após pesquisar os trade-offs no agente de contexto | Cliente decide pelo `code`, não pelo texto | ADR 0009 |
+| 13 | Onde validar | Só no domínio, sem Bean Validation na Request | Aceito após pesquisar os trade-offs no agente de contexto | Regra num lugar só | ADR 0009 |
+| 14 | Constraint violada | Adapter traduz pelo nome da constraint | Aceito após pesquisar os trade-offs no agente de contexto | Mesma mensagem do serviço; FK não vira 409 | ADR 0009 |
+| 15 | Pacotes | Camada primeiro, recurso depois | Aceito após pesquisar os trade-offs no agente de contexto | ArchUnit sem mudança | ADR 0010 |
+| 16 | Cobertura | `build`: 80% em domain e application (unitários); CI: 80% total | Aceito após pesquisar os trade-offs no agente de contexto | Build local útil sem Docker | decisions.md |
+| 17 | Rollback de migrations | (pedido meu) | Toda migration com script `_rollback_plan` em pasta separada, não executado no merge | Flyway só anda para frente; o plano de volta tem de existir antes de precisar dele | ADR 0011 |
+| 18 | Detalhes do rollback | Pasta `db/rollback` fora do classpath; script apaga a versão em `flyway_schema_history`; testes de convenção e de execução | Aceito após pesquisar os trade-offs no agente de contexto (aprovado no PR #3) | O script fica fora do jar, e os testes garantem que ele existe e funciona | ADR 0011 |
+| 19 | Departamento ou cargo inexistente | Exceção nova `UnprocessableReferenceException` (422, com `field`) e códigos `EMPLOYEE_DEPARTMENT_NOT_FOUND`/`EMPLOYEE_POSITION_NOT_FOUND`; FK traduzida no mesmo 422 | Aceito após pesquisar os trade-offs no agente de contexto | Um `code` não muda de status conforme o endpoint | ADR 0012 |
+| 20 | Formato do e-mail | Regex pragmática `algo@dominio.tld`, trim, minúsculas, até 254 | Aceito após pesquisar os trade-offs no agente de contexto | Quem prova o endereço é o envio, não a regex | spec §1 |
+| 21 | `departmentId` que não é UUID | Campo `UUID` na request: `MALFORMED_REQUEST`; ausente: `INVALID_FIELD` | Aceito após pesquisar os trade-offs no agente de contexto | Igual ao `{id}` do caminho; formato não é regra de negócio | ADR 0012 |
+| 22 | Resposta do colaborador | Ids planos de departamento e cargo | Aceito após pesquisar os trade-offs no agente de contexto | Sem join nem acoplamento entre agregados | spec §2 |
+| 23 | Ordem da lista e da busca | Por `name_key` (minúsculas) e depois `id` | Aceito após pesquisar os trade-offs no agente de contexto | Mesma ordem no PostgreSQL e no H2; paginação estável | spec §2 |
+| 24 | `status`, `page` e `size` inválidos | 400 `INVALID_FIELD`, sem ajuste silencioso; `status` sem diferenciar maiúsculas | Aceito após pesquisar os trade-offs no agente de contexto | O cliente vê o erro em vez de receber outra página | spec §2 |
+| 25 | Fase 4 em dois PRs | Employee agora; outbox, evento e consumidores no seguinte | Aceito após pesquisar os trade-offs no agente de contexto | PRs revisáveis; o PLAN já separava os itens | PLAN |
+| 26 | Dados pessoais em log de erro | Constraint sem tradução sem a causa original. Ao rodar os testes, o agente achou um segundo vazamento: o Hibernate loga a mensagem do banco, com o e-mail, em toda violação; logger desligado | Aceito após pesquisar os trade-offs no agente de contexto (o segundo ponto entrou na mesma decisão) | ADR 0005 valia só no papel para o log do Hibernate | ADR 0013 |
+| 27 | Várias instâncias lendo o outbox | Sem trava; duplicata tolerada pelos consumidores (sem confirmação do `SKIP LOCKED` no H2) | Aceito após pesquisar os trade-offs no agente de contexto | Duplicar é aceitável, perder não | ADR 0014 |
+| 28 | Kafka fora ao publicar | Lote de 100 a cada 1 s; para na primeira falha; timeouts do produtor de 5 a 10 s | Aceito após pesquisar os trade-offs no agente de contexto | Mantém a ordem por colaborador | ADR 0014 |
+| 29 | Formato da mensagem | Envelope JSON como texto, chave employeeId, mesmo texto no Spring Events | Aceito após pesquisar os trade-offs no agente de contexto | Um formato para os dois consumidores | spec §3 |
+| 30 | Histórico da criação | `previous_status` nulo, `new_status` = ACTIVE; consulta + constraint para repetidos | Aceito após pesquisar os trade-offs no agente de contexto | Sem inventar status anterior | spec §3 |
+| 31 | Retentativas e DLQ | 3 no total, 1 s; ilegível direto para a DLQ; tópicos com 3 partições | Aceito após pesquisar os trade-offs no agente de contexto | Retentar ilegível não muda o resultado | ADR 0014 |
+| 32 | Log estruturado | Pares chave-valor do SLF4J + JSON ECS do Boot no perfil `app` (o agente disse não ter certeza do suporte e conferiu na classe e num teste) | Aceito após pesquisar os trade-offs no agente de contexto | Sem dependência nova | ADR 0014 |
+| 33 | Teste do Kafka fora | Pausar o container num contexto próprio | Aceito após pesquisar os trade-offs no agente de contexto | Prova o comportamento real | `KafkaOutageIntegrationTest` |
+| 34 | Teste do consumidor falhando | Mock do consumidor de histórico, contexto próprio | Aceito após pesquisar os trade-offs no agente de contexto | Conta as 3 tentativas e lê a DLQ | `ConsumerFailureIntegrationTest` |
+| 35 | Limpeza do outbox | Fora desta entrega, como limitação documentada | Aceito após pesquisar os trade-offs no agente de contexto | Fora do escopo do enunciado | ADR 0014 |
+| 36 | Dois DELETE simultâneos | Trava de linha na leitura (`FOR UPDATE`), regra no domínio | Aceito após pesquisar os trade-offs no agente de contexto | Sem migration nem erro novo; teste com 8 pedidos falha sem a trava | ADR 0015 |
+| 37 | Data da inativação no colaborador | Não criar; fica no histórico | Aceito após pesquisar os trade-offs no agente de contexto | Não inventar campo fora do enunciado | spec §1 |
+| 38 | E-mail de inativo | Continua único (409) | Aceito após pesquisar os trade-offs no agente de contexto | Liberar mexeria na ADR 0007 sem reativação | spec §1 |
+| 39 | Senha do PostgreSQL no compose | Vem de `.env` fora do Git, sem valor padrão; o compose para sem ela | Aceito após pesquisar os trade-offs no agente de contexto | Senha no código é proibida; custa um passo antes do `up` | ADR 0016 |
+| 40 | Imagem do Kafka no compose | `apache/kafka:4.4.0` (JVM), um nó KRaft | Aceito após pesquisar os trade-offs no agente de contexto | Mesma versão dos testes, imagem padrão | ADR 0016 |
+| 41 | Portas expostas | Só a 8080; banco e Kafka na rede interna | Aceito após pesquisar os trade-offs no agente de contexto | Menos portas abertas e um listener só no Kafka | ADR 0016 |
+| 42 | Ordem de subida e dados | Healthcheck nos três serviços, app depois dos outros, volume nomeado | Aceito após pesquisar os trade-offs no agente de contexto | `up --wait` só termina com tudo pronto | ADR 0016 |
+| 43 | Build da imagem | Compila dentro do Docker, jar em camadas, sem root | Aceito após pesquisar os trade-offs no agente de contexto | Só Docker na máquina; camadas aceleram rebuild | ADR 0016 |
+| 44 | Prova contínua do critério 9 | CI sobe o compose e roda um teste de fumaça | Aceito após pesquisar os trade-offs no agente de contexto | Sem isso, o compose quebra sem ninguém ver | ADR 0016 |
+| 45 | Verificação periódica das skills | Três opções: só conferência de referências no build; essa conferência mais um teste real com o agente, rodado à mão; ou o teste real mensal no CI | Só a conferência no build | Sem custo e roda sempre; o teste real fica como evolução | docs/skills/README.md |
 
 ## 4. Intervenções (mínimo 5)
 
@@ -134,19 +137,7 @@ Quando cada skill foi criada:
   do projeto. Cada fase começa com as lacunas numeradas e eu respondo item
   a item; o passo 0 das duas skills formaliza isso ("pare e pergunte").
 
-### Intervenção 2: download do Gradle Wrapper bloqueado
-- O que o agente fez: precisava do wrapper e o `curl` estava bloqueado
-  pelo `settings.json`. Sugeriu que eu gerasse o zip no start.spring.io e
-  entregasse a ele.
-- Como foi detectado: o próprio bloqueio. Tentei rodar o comando pelo
-  chat com `!`, mas na extensão do VS Code isso não executa.
-- Como corrigi: liberei um download pontual: o agente tirou a regra do
-  `curl`, baixou, extraiu e devolveu a regra exatamente como estava.
-- O que mudei para que não acontecesse de novo: a decisão ficou registrada
-  (decisão 7) e a regra continua lá. Exceção é pontual e eu peço
-  explicitamente; o agente não contorna bloqueio por outro caminho.
-
-### Intervenção 3: migration sem plano de volta
+### Intervenção 2: migration sem plano de volta
 - O que o agente fez: entregou o Department com a migration, mas sem
   nenhum caminho para desfazê-la.
 - Como foi detectado: na revisão do PR #3. Flyway Community só anda para
@@ -160,9 +151,9 @@ Quando cada skill foi criada:
   `MigrationRollbackIntegrationTest` roda os rollbacks no PostgreSQL de
   verdade. Testamos as duas salvaguardas sabotando de propósito.
 
-### Intervenção 4: o agente escrevendo por mim
+### Intervenção 3: o agente escrevendo por mim
 - O que o agente fez: preencheu a coluna "O que eu decidi" de uma decisão
-  que eu ainda não tinha aprovado (decisão 19) e, na descrição do PR #1,
+  que eu ainda não tinha aprovado (decisão 18) e, na descrição do PR #1,
   atribuiu a si mesmo uma proposta (índice sobre `lower(...)`) que ele
   não tinha feito.
 - Como foi detectado: lendo o diário e a descrição do PR antes de aprovar.
@@ -171,7 +162,7 @@ Quando cada skill foi criada:
   preenchida com o que eu disse de fato; quando a decisão é minha, o
   registro diz "pedido meu".
 
-### Intervenção 5: afirmações sem verificação
+### Intervenção 4: afirmações sem verificação
 - O que o agente fez: em dois momentos afirmou coisas que não tinha
   conferido. Na ADR 0015 cravou que o `LOCK_TIMEOUT` padrão do H2 é 1 s;
   antes, um teste esperava um texto de erro que não era o que o Spring
@@ -185,9 +176,9 @@ Quando cada skill foi criada:
   ("se não tiver certeza de versão ou API, diga") passou a ser cobrada nas
   revisões. Nos eventos funcionou: o agente avisou que não sabia se o log
   JSON do Spring Boot incluía os campos e conferiu na classe e num teste
-  antes de depender disso (decisão 33).
+  antes de depender disso (decisão 32).
 
-### Intervenção 6: vazamento de e-mail no log
+### Intervenção 5: vazamento de e-mail no log
 - O que o agente fez: eu tinha aprovado tirar a causa original das
   violações de constraint desconhecidas, para não levar o e-mail ao log.
   Rodando os testes, o agente achou um segundo vazamento que ninguém tinha
@@ -200,7 +191,7 @@ Quando cada skill foi criada:
 - O que mudei para que não acontecesse de novo: ADR 0013 e uma armadilha
   na skill `new-use-case`, para ninguém religar esse logger.
 
-### Intervenção 7: a sabotagem que não falhou
+### Intervenção 6: a sabotagem que não falhou
 - O que o agente fez: escreveu o teste que confere as referências das
   skills e, para provar que funcionava, quebrou uma referência numa skill
   real. O build continuou verde.
@@ -213,6 +204,40 @@ Quando cada skill foi criada:
 - O que mudei para que não acontecesse de novo: nada novo; foi a regra da
   sabotagem que pegou. Sem ela, o teste de convenção dos rollbacks também
   teria a mesma falha escondida.
+
+### Intervenção 7: permissões que o agente podia contornar
+- O que o agente fez: trabalhou com permissões que ele mesmo podia
+  contornar. O `./gradlew` rodava sem pergunta e o `build.gradle.kts` era
+  editável, então uma tarefa no build rodava qualquer código, com rede;
+  bloquear `curl` e `wget` não impedia nada. O agente também podia editar
+  o próprio `settings.json`.
+- Como foi detectado: numa revisão externa do código, depois da entrega.
+  Eu tinha tratado o `deny` como limite real, sem testar outro caminho.
+- Como corrigi: o agente não edita mais `.claude/settings.json` nem
+  `settings.local.json` (`deny`), e mudar os arquivos de build e do
+  wrapper pede minha confirmação (`ask`). O `./gradlew` segue liberado:
+  o que ele roda só muda com o meu aval.
+- O que mudei para que não acontecesse de novo: trato as permissões como
+  atrito, não como isolamento; um comando de shell ainda escreve arquivo.
+  O que segura de fato está fora do alcance do agente: revisão de todo
+  PR, CI obrigatório e o merge comigo. O próximo passo seria um sandbox
+  com rede restrita.
+
+### Intervenção 8: regra crítica só no papel
+- O que o agente fez: seguiu a regra "nunca edite migration existente",
+  mas ela só existia no `CLAUDE.md`. O CI sobe um banco vazio a cada
+  execução, então editar a V3 passaria sem erro e só falharia no deploy,
+  com erro de checksum do Flyway.
+- Como foi detectado: na mesma revisão externa da intervenção 7.
+- Como corrigi: um passo no CI compara o PR com a branch base e falha se
+  uma migration existente for alterada, removida ou renomeada. Preferi
+  isso a um manifesto de checksums, que quem edita a migration atualiza
+  no mesmo PR. Mexer em `db/migration` também passa a pedir minha
+  confirmação no `settings.json`.
+- O que mudei para que não acontecesse de novo: regra que o agente pode
+  quebrar sem perceber precisa de verificação automática, não só de texto
+  no `CLAUDE.md` (ADR 0011). O limite registrado: um PR ainda pode tirar o
+  passo do `ci.yml`, e isso depende da minha revisão.
 
 ## 5. Evolução das skills
 
@@ -347,8 +372,8 @@ Quando cada skill foi criada:
   PLAN.md". Foi o prompt da fase 0 e virou o contrato do projeto inteiro:
   toda fase começou com a lista de lacunas, e nenhuma regra de negócio
   entrou sem eu ver.
-- Funcionou 2: responder item a item ("1) seguir o recomendado, 2) liberar
-  um download pontual..."). É curto para mim, deixa registrado o que eu
+- Funcionou 2: responder item a item ("1) seguir o recomendado, 2) manter o
+  nome exato no filtro..."). É curto para mim, deixa registrado o que eu
   escolhi e o agente consegue levar cada resposta para a spec, a ADR e
   esta tabela de decisões.
 - Falhou e como foi reescrito: "agora vamos seguir para o próximo item do plan"
@@ -364,7 +389,13 @@ Quando cada skill foi criada:
   Checkstyle quebrou o build; um rollback renomeado quebrou o teste de
   convenção; um `DELETE` removido do rollback quebrou o teste de execução;
   a trava da inativação removida fez o teste de concorrência falhar; uma
-  referência quebrada numa skill fez o `SkillReferencesTest` falhar.
+  referência quebrada numa skill fez o `SkillReferencesTest` falhar; um
+  comentário acrescentado na V3 fez o passo "Migrations existentes
+  intactas" do CI falhar (ADR 0011).
+- Permissões do agente, testadas numa sessão nova: o pedido para editar o
+  `settings.json` foi recusado, e o pedido para editar o
+  `build.gradle.kts` e uma migration parou para pedir minha confirmação
+  (intervenções 7 e 8).
 - `ArchitectureRulesTest`: as regras do ArchUnit são testadas contra
   classes que as violam de propósito, para uma regra não parar de
   verificar sem ninguém perceber.
@@ -379,13 +410,14 @@ Quando cada skill foi criada:
 - Li todo PR antes de mergear; o merge é bloqueado para o agente.
 
 ## 8. O que eu não deleguei, e por quê
-- Regras de negócio e decisões de desenho: todas as 46 da seção 3 foram
+- Regras de negócio e decisões de desenho: todas as 45 da seção 3 foram
   minhas, mesmo quando segui a recomendação. O enunciado é meu problema;
   o agente propõe, eu decido.
 - Merge: bloqueado no `settings.json`. É o último ponto em que eu olho o
   que vai para a main.
 - Permissões do agente: o que ele pode, o que pede e o que é proibido.
-  Abrir exceção (o download do wrapper) foi decisão minha, pontual.
+  O agente não edita as próprias regras, e mudança no build passa por
+  mim (intervenção 7).
 - Quando uma skill nasce e quando muda: só depois de um padrão aprovado
   ou de um uso real que mostrou o que faltava.
 - Regras novas de processo, como o rollback de migration: vieram da minha

@@ -28,6 +28,12 @@ editada (CLAUDE.md), então desfazer exige um script à parte.
   - `MigrationRollbackIntegrationTest` (CI, PostgreSQL real): aplica todas
     as migrations, roda todos os rollbacks e confere que o schema volta
     vazio e que as migrations podem ser aplicadas de novo.
+  - Passo "Migrations existentes intactas" (CI, só em PR): compara o PR com
+    a branch base e falha se alguma migration existente for alterada,
+    removida ou renomeada. O CI sempre começa com um banco vazio, então o
+    Flyway não acusaria a edição; ela só falharia no deploy, com erro de
+    checksum. Antes, a regra "nunca edite migration existente" estava só no
+    `CLAUDE.md`.
 
 ## Alternativas consideradas
 - Undo migrations do Flyway (`U1__...`): exigem a edição paga do Flyway.
@@ -37,6 +43,11 @@ editada (CLAUDE.md), então desfazer exige um script à parte.
   migrations, mas entrariam no jar e no classpath sem necessidade.
 - Rollback sem mexer em `flyway_schema_history`: mais simples, mas o Flyway
   continuaria achando que a versão está aplicada e não a recriaria.
+- Manifesto versionado com o checksum de cada migration, conferido por um
+  teste: roda também no build local, mas quem edita a migration pode
+  atualizar o manifesto no mesmo PR, e o teste continua verde. A comparação
+  com a branch base não depende de nada que o PR consiga mudar, exceto o
+  próprio workflow.
 
 ## Consequências
 - Cada migration vira dois arquivos; o PR que esquecer o rollback não passa
@@ -46,3 +57,8 @@ editada (CLAUDE.md), então desfazer exige um script à parte.
   precisa prever backup.
 - O teste de integração só prova que o schema volta; não prova que a
   aplicação anterior funciona com ele.
+- A verificação de migration intacta só roda no CI: localmente, a edição
+  passa até o PR. E um PR pode tirar o passo do `ci.yml`; isso aparece no
+  diff e passa pela revisão, mas o CI sozinho não impede.
+- Corrigir uma migration já aplicada exige uma migration nova, mesmo para
+  um erro pequeno.

@@ -19,6 +19,27 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Histórico completo: o passo seguinte compara com a branch base.
+          fetch-depth: 0
+
+      # Migration aplicada nunca muda (ADR 0011). O banco do CI é sempre
+      # novo, então o Flyway não acusaria a edição; ela só falharia no
+      # deploy, com erro de checksum. Aceita só migrations novas (A).
+      - name: Migrations existentes intactas
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # Diff separado do filtro: se a comparação falhar, o passo falha,
+          # em vez de passar sem ter comparado nada.
+          diff="$(git diff --name-status "origin/$BASE_REF...HEAD" -- src/main/resources/db/migration)"
+          changed="$(printf '%s\n' "$diff" | grep -v -e '^A' -e '^$' || true)"
+          if [ -n "$changed" ]; then
+            echo "::error::Migration existente alterada, removida ou renomeada (ADR 0011). Crie uma migration nova."
+            echo "$changed"
+            exit 1
+          fi
 
       - uses: actions/setup-java@v6
         with:
