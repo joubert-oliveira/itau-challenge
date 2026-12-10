@@ -51,7 +51,9 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 ### 6. Entrega
 - [x] Dockerfile e docker-compose
   (ADR 0016; CI sobe o compose e roda um teste de fumaça)
-- [ ] README, diagrama da arquitetura
+- [x] README, diagrama da arquitetura
+  (Mermaid: fluxo geral no README, um diagrama por fluxo em
+  `docs/arquitetura.md`)
 - [ ] Verificação periódica das skills
 - [x] AI_USAGE.md e `docs/skills/README.md` completos
   (e sessões em `docs/ai-sessions/`; a seção de verificação das skills

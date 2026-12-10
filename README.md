@@ -16,6 +16,7 @@ perfil `standalone`, para rodar sem containers ([ADR 0002](docs/adr/0002-postgre
 | [docs/spec.md](docs/spec.md) | Comportamento esperado (fonte da verdade) |
 | [docs/adr/](docs/adr/README.md) | Decisões de arquitetura e seus motivos |
 | [docs/prd.md](docs/prd.md) | Problema, escopo e requisitos |
+| [docs/arquitetura.md](docs/arquitetura.md) | Diagramas de sequência de cada fluxo |
 | [docs/skills/README.md](docs/skills/README.md) | Kit de skills para agentes de IA |
 | [AI_USAGE.md](AI_USAGE.md) | Diário de engenharia com agentes |
 | [docs/ai-sessions/](docs/ai-sessions/README.md) | Sessões com o agente exportadas, como prova de uso do kit |
@@ -23,7 +24,40 @@ perfil `standalone`, para rodar sem containers ([ADR 0002](docs/adr/0002-postgre
 ## Arquitetura
 
 Hexagonal, em quatro camadas sob `com.example.people`
-([ADR 0001](docs/adr/0001-arquitetura-hexagonal.md)):
+([ADR 0001](docs/adr/0001-arquitetura-hexagonal.md)).
+
+O caminho geral de um pedido, camada por camada. O que está depois do
+`201` acontece sem o cliente esperar:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant I as interfaces<br/>Controller
+    participant A as application<br/>UseCase
+    participant D as domain<br/>entidades e regras
+    participant N as infrastructure<br/>adapters
+    participant DB as PostgreSQL
+    participant K as Kafka
+
+    C->>I: requisição HTTP
+    I->>A: comando
+    A->>D: valida e aplica a regra
+    A->>N: grava, pelo port do domínio
+    N->>DB: dados e evento no outbox, mesma transação
+    A-->>I: resultado
+    I-->>C: resposta, ou erro em problem+json
+    N->>DB: publicador lê o outbox
+    N->>K: envia o evento
+    K->>N: consumidor recebe
+    N->>A: caso de uso do consumidor
+    A->>N: grava o histórico
+    N->>DB: INSERT employee_events
+```
+
+O detalhe de cada fluxo (criação, consulta, listagem, inativação,
+publicação e consumo de eventos), com as classes e os erros de cada passo,
+está em [docs/arquitetura.md](docs/arquitetura.md).
 
 | Camada | Contém | Pode depender de |
 |---|---|---|
@@ -223,7 +257,9 @@ caixa (`"rh"`) devolve `409`:
 
 Criar um colaborador grava um `EmployeeCreatedEvent` no outbox, e inativar
 grava um `EmployeeStatusChangedEvent`, sempre na mesma transação ([spec, seção 3](docs/spec.md#3-eventos)). Um publicador
-agendado o envia, a cada 1 s:
+agendado o envia, a cada 1 s. No `standalone`, o Spring Events (`@Async`)
+entrega aos mesmos consumidores no lugar do Kafka. Os diagramas estão em
+[docs/arquitetura.md](docs/arquitetura.md#publicação-dos-eventos).
 
 | Perfil | Publicação | Consumidores |
 |---|---|---|
