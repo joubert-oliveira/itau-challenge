@@ -1,15 +1,12 @@
 # Diário de engenharia com agentes
 
-> Preencher durante o trabalho, não no fim. Cada erro do agente vira uma
-> linha na seção 4 na hora em que acontecer.
-
 ## 1. Setup
 - Ferramentas e modelos, e por que cada um: trabalhei com dois agentes,
   cada um com um papel.
   - Agente de codificação: Claude Code (modelo Claude Opus 5.5) dentro do
     VS Code, com o `gh` para PRs e CI. Ele escreveu código, testes e
     documentação e levantou as lacunas da spec em cada fase.
-  - Agente de contexto: Claude Sonnet [5.5]. Usei para pensar as
+  - Agente de contexto: Claude Sonnet 5.5. Usei para pensar as
     decisões antes de responder ao agente de codificação: comparar os
     trade-offs que ele trazia, questionar as recomendações e chegar à
     minha escolha.
@@ -271,7 +268,7 @@ Quando cada skill foi criada:
 - Versão final: v4. Arquivos por camada com Department, Position e
   Employee como exemplos, lista fechada, unicidade por campo e por par,
   referência entre agregados (422), listagem paginada, dados pessoais,
-  atualização de registro e onze armadilhas reais.
+  atualização de registro e dez armadilhas reais.
 - Por quê: cada recurso trouxe um tipo de problema que o anterior não
   tinha, e cada versão saiu do que faltou de verdade, nunca de
   imaginação. Da segunda versão em diante, o passo 0 foi o que mais
@@ -371,13 +368,29 @@ Quando cada skill foi criada:
   experiência com o que dá errado em produção.
 
 ## 9. Números
-- Tempo total aproximado: cerca de 13 horas corridas em dois dias, pelo
-  histórico de commits (09/12 à tarde para a fase 0; 10/12 do começo da
-  manhã até a fase 5). [conferir: não desconta pausas]
+- Tempo total aproximado: cerca de 9 horas, entre 09/12 e 10/12.
+  - Medido: 7,1 horas de sessão ativa com o agente de codificação, pela
+    data e hora de cada mensagem nos registros locais do Claude Code.
+    Intervalos de mais de 30 minutos sem mensagem contam como pausa e
+    ficam de fora.
+  - Estimado: umas 2 horas a mais, fora das sessões, revisando PRs e
+    conversando com o agente de contexto.
 - % estimada de código escrito por agentes: praticamente todo, perto de
   100% do código e da maior parte da documentação. A minha parte foi
   decidir, revisar e corrigir o rumo.
-- Custo estimado: [preencher]
+- Custo estimado: cerca de US$ 46 em preço de API, somando os dois
+  agentes, até o começo da fase 6 (10/12).
+  - Agente de codificação (Claude Code): cerca de US$ 31, medido.
+    - Como calculei: somei os tokens que cada resposta registra nas
+      sessões locais (entrada, saída, gravação e leitura de cache) e
+      multipliquei pela tabela de preços de cada modelo. Conferi o método
+      numa sessão curta, em que o próprio Claude Code registra o custo:
+      deu o mesmo valor.
+    - Quase tudo é Opus 5.5 (US$ 30,78). O resto são chamadas internas do
+      Claude Code em modelos Haiku (US$ 0,42).
+    - A maior parte vem da releitura do contexto em cache: 63 milhões de
+      tokens lidos do cache, contra 450 mil tokens gerados.
+  - Agente de contexto (Sonnet 5.5, no claude.ai): cerca de US$ 15. Seguindo o mesmo modelo de cálculo citado acima.
 
 ## 10. O que eu faria diferente
 - Combinaria o formato das perguntas logo no primeiro prompt, em vez de
