@@ -32,6 +32,11 @@ de biblioteca, diga isso em vez de assumir.
 Dependências apontam para o domain. O ArchUnit faz o build falhar se isso
 for quebrado.
 
+Pacotes: camada primeiro, recurso depois (`domain.department`,
+`infrastructure.persistence.department`...), ver docs/adr/0010.
+Erros: exceções do domain com `code` estável, convertidas em problem+json
+num tratador só; validação só no domain (docs/adr/0009).
+
 ## Regras de código
 - Código em inglês; documentação, commits e PRs em português.
 - Java Naming Conventions. Sufixos: UseCase, Controller, Request, Response,

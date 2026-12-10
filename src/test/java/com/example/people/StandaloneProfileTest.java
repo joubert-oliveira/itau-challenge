@@ -1,7 +1,13 @@
 package com.example.people;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.people.domain.department.CostCenterCode;
+import com.example.people.domain.department.Department;
+import com.example.people.domain.department.DepartmentName;
+import com.example.people.domain.department.DepartmentRepository;
+import com.example.people.domain.shared.AlreadyExistsException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -9,6 +15,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.Clock;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +36,9 @@ class StandaloneProfileTest {
     @Autowired
     private DataSource dataSource;
 
+    @Autowired
+    private DepartmentRepository departments;
+
     @LocalServerPort
     private int port;
 
@@ -37,6 +47,22 @@ class StandaloneProfileTest {
         try (Connection connection = dataSource.getConnection()) {
             assertThat(connection.getMetaData().getDatabaseProductName()).isEqualTo("H2");
         }
+    }
+
+    /** O H2 escreve o nome da constraint de outro jeito; a tradução em 409 precisa valer igual. */
+    @Test
+    void constraintViolationBecomesDomainErrorOnH2() {
+        Clock clock = Clock.systemUTC();
+        departments.save(Department.create(new DepartmentName("Standalone"), new CostCenterCode("SA1"), clock));
+        Department sameName = Department.create(new DepartmentName("STANDALONE"), new CostCenterCode("SA2"), clock);
+        Department sameCode = Department.create(new DepartmentName("Other"), new CostCenterCode("sa1"), clock);
+
+        assertThatThrownBy(() -> departments.save(sameName))
+                .isInstanceOfSatisfying(AlreadyExistsException.class,
+                        e -> assertThat(e.code()).isEqualTo("DEPARTMENT_NAME_TAKEN"));
+        assertThatThrownBy(() -> departments.save(sameCode))
+                .isInstanceOfSatisfying(AlreadyExistsException.class,
+                        e -> assertThat(e.code()).isEqualTo("DEPARTMENT_COST_CENTER_TAKEN"));
     }
 
     @Test

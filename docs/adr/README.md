@@ -13,6 +13,8 @@ se a decisão mudar, crie uma nova e marque a antiga como "Substituída por NNNN
 | [0006](0006-unicidade-em-duas-camadas.md) | Unicidade no domínio e no banco | Substituída por 0007 |
 | [0007](0007-unicidade-com-chave-normalizada.md) | Unicidade com chave normalizada | Aceita |
 | [0008](0008-falha-nos-consumidores.md) | Falha nos consumidores: retentativas e DLQ | Aceita |
+| [0009](0009-erros-e-validacao.md) | Erros e validação | Aceita |
+| [0010](0010-pacotes-por-camada-e-funcionalidade.md) | Pacotes por camada, depois por funcionalidade | Aceita |
 
 ## Modelo
 

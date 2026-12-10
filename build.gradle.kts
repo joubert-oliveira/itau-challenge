@@ -77,16 +77,38 @@ jacoco {
     toolVersion = "0.8.16"
 }
 
-// Fora da cobertura: classe main e configuração do Spring (decisions.md).
+// Cobertura em dois níveis (decisions.md):
+// - build local: 80% de linhas em domain e application, só com testes unitários
+//   (não precisa de Docker; é a ênfase do enunciado);
+// - CI: 80% de linhas no total, somando unitários e integração.
+// Fora da cobertura: classe main e configuração do Spring.
 val coverageExclusions = listOf(
     "**/PeopleServiceApplication*",
     "**/infrastructure/config/**",
 )
 
-// Usa os resultados de todas as tarefas de teste que rodaram:
-// só unitários no "./gradlew build"; unitários + integração no CI.
 val coverageData = fileTree(layout.buildDirectory.dir("jacoco")) { include("*.exec") }
 val coverageClasses = sourceSets.main.get().output.asFileTree.matching { exclude(coverageExclusions) }
+
+val unitCoverageVerification = tasks.register<JacocoCoverageVerification>("unitCoverageVerification") {
+    description = "Exige 80% de linhas em domain e application, só com os testes unitários."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    dependsOn(tasks.test)
+    executionData(tasks.test.get())
+    sourceDirectories.setFrom(sourceSets.main.get().allJava.srcDirs)
+    classDirectories.setFrom(sourceSets.main.get().output.asFileTree.matching {
+        include("**/domain/**", "**/application/**")
+    })
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
+}
 
 tasks.jacocoTestReport {
     mustRunAfter(tasks.test, integrationTest)
@@ -113,6 +135,7 @@ tasks.jacocoTestCoverageVerification {
     }
 }
 
+// O total (jacocoTestCoverageVerification) roda no CI, depois do integrationTest.
 tasks.check {
-    dependsOn(tasks.jacocoTestCoverageVerification, tasks.jacocoTestReport)
+    dependsOn(unitCoverageVerification, tasks.jacocoTestReport)
 }
