@@ -21,6 +21,7 @@ se a decisão mudar, crie uma nova e marque a antiga como "Substituída por NNNN
 | [0014](0014-publicacao-e-consumo-de-eventos.md) | Detalhes da publicação e do consumo de eventos | Aceita |
 | [0015](0015-trava-na-inativacao.md) | Trava de linha na inativação | Aceita |
 | [0016](0016-execucao-com-docker-compose.md) | Execução com Docker Compose | Aceita |
+| [0017](0017-seguranca-e-rastreabilidade-fora-do-escopo.md) | Segurança e rastreabilidade ficam fora desta entrega | Aceita |
 
 ## Modelo
 

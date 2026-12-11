@@ -123,6 +123,7 @@ Quando cada skill foi criada:
 | 43 | Build da imagem | Compila dentro do Docker, jar em camadas, sem root | Aceito após pesquisar os trade-offs no agente de contexto | Só Docker na máquina; camadas aceleram rebuild | ADR 0016 |
 | 44 | Prova contínua do critério 9 | CI sobe o compose e roda um teste de fumaça | Aceito após pesquisar os trade-offs no agente de contexto | Sem isso, o compose quebra sem ninguém ver | ADR 0016 |
 | 45 | Verificação periódica das skills | Três opções: só conferência de referências no build; essa conferência mais um teste real com o agente, rodado à mão; ou o teste real mensal no CI | Só a conferência no build | Sem custo e roda sempre; o teste real fica como evolução | docs/skills/README.md |
+| 46 | Autenticação, autorização e correlação (apontadas por uma avaliação externa) | Implementar agora; pôr só um `correlationId` no envelope; ou registrar fora do escopo, com riscos e caminho de evolução | Registrar fora do escopo | O enunciado não pede, e papéis e acesso ao e-mail são regra de negócio que não está na spec | ADR 0017 |
 
 ## 4. Intervenções (mínimo 5)
 
@@ -410,7 +411,7 @@ Quando cada skill foi criada:
 - Li todo PR antes de mergear; o merge é bloqueado para o agente.
 
 ## 8. O que eu não deleguei, e por quê
-- Regras de negócio e decisões de desenho: todas as 45 da seção 3 foram
+- Regras de negócio e decisões de desenho: todas as 46 da seção 3 foram
   minhas, mesmo quando segui a recomendação. O enunciado é meu problema;
   o agente propõe, eu decido.
 - Merge: bloqueado no `settings.json`. É o último ponto em que eu olho o
