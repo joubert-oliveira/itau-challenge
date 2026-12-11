@@ -24,6 +24,8 @@ conhecer quem consome.
 
 ## Fora de escopo
 - Autenticação e autorização (assumidas por um gateway na frente do serviço).
+  Riscos e caminho de evolução, junto com a correlação entre HTTP, outbox,
+  Kafka e consumidores, na ADR 0017.
 - Edição e reativação de colaborador.
 - Edição e exclusão de departamento e cargo.
 - Hierarquia de departamentos, gestor, folha, férias e benefícios.

@@ -7,7 +7,8 @@ Comportamento em `docs/spec.md`; motivos em `docs/adr/`.
 
 As fases 0 a 6 estão entregues. Próximos passos possíveis, fora do
 escopo desta entrega, estão nas ADRs 0014 (limpeza do outbox, várias
-instâncias) e em `docs/skills/README.md` (teste real das skills).
+instâncias) e 0017 (autenticação, autorização e correlação de ponta a
+ponta), e em `docs/skills/README.md` (teste real das skills).
 
 ## Fases
 
