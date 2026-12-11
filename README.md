@@ -20,6 +20,8 @@ perfil `standalone`, para rodar sem containers ([ADR 0002](docs/adr/0002-postgre
 | [docs/skills/README.md](docs/skills/README.md) | Kit de skills para agentes de IA |
 | [AI_USAGE.md](AI_USAGE.md) | Diário de engenharia com agentes |
 | [docs/ai-sessions/](docs/ai-sessions/README.md) | Sessões com o agente exportadas, como prova de uso do kit |
+| [postman/](postman/) | Collection do Postman com cenários positivos e negativos de cada endpoint |
+| [docs/evidence/](docs/evidence/) | Prints do fluxo de ponta a ponta: tabelas, outbox, Kafka e consumidores |
 
 ## Arquitetura
 
@@ -86,7 +88,10 @@ O `build` falha se:
 - uma regra de arquitetura for quebrada (ArchUnit);
 - o código violar as convenções em [config/checkstyle/checkstyle.xml](config/checkstyle/checkstyle.xml);
 - a cobertura de linhas de `domain` e `application` ficar abaixo de 80%
-  (JaCoCo; relatório em `build/reports/jacoco`).
+  (JaCoCo; relatório em `build/reports/jacoco`);
+- um endpoint do `/v3/api-docs` não tiver request na collection do
+  Postman, ou uma request apontar para endpoint que não existe
+  (`PostmanCollectionParityTest`).
 
 O CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda unitários e
 integração e exige 80% de cobertura no total, somando os dois:
@@ -174,6 +179,12 @@ variáveis (usa Testcontainers):
 Com a aplicação no ar: http://localhost:8080/swagger-ui.html
 
 ## Exemplos de chamadas
+
+Todos os endpoints, com cenários positivos e negativos e testes em cada
+request, estão na collection do Postman: importe
+[postman/people-service.postman_collection.json](postman/people-service.postman_collection.json)
+e o environment `People Service - local`, e rode a collection inteira no
+Runner. Abaixo, os principais com `curl`.
 
 Criar departamento:
 

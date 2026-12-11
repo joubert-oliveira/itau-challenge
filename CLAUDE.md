@@ -59,6 +59,8 @@ num tratador só; validação só no domain (docs/adr/0009).
 ## Skills
 - new-use-case: novo caso de uso de ponta a ponta.
 - domain-event: novo evento ou consumidor.
+- postman-collection: requests da collection do Postman para endpoint
+  novo, mudado ou removido.
 Use a skill em vez de improvisar o padrão. Se ela estiver errada ou
 incompleta, avise em vez de contornar. Detalhes em docs/skills/README.md.
 

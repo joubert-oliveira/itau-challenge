@@ -91,6 +91,41 @@ Arquivo: [.claude/skills/domain-event/SKILL.md](../../.claude/skills/domain-even
   - Regra verificável automaticamente (ex.: evento sem campo com nome
     `name`/`email`) sai da skill e vira teste ou regra do ArchUnit.
 
+### postman-collection
+Arquivo: [.claude/skills/postman-collection/SKILL.md](../../.claude/skills/postman-collection/SKILL.md)
+
+- **Problema:** a collection do Postman é a forma de quem não lê o código
+  (avaliador, QA, outro time) conferir a API. Ela envelhece calada: um
+  endpoint novo sem request não quebra nada. E escrever uma request boa
+  tem convenção que não aparece num exemplo só: numeração por contexto,
+  status no nome, `runId` para rodar de novo no mesmo banco, o bloco de
+  testes do problem+json em todo negativo e um cenário para cada regra da
+  spec.
+- **Por que esse recorte:** a garantia de que a collection acompanha a API
+  é o `PostmanCollectionParityTest`, porque vale para pessoas e agentes. A
+  skill cuida do que o teste não julga: se a request testa a coisa certa.
+  Ficou separada da `new-use-case` porque também se usa sem endpoint novo
+  (cenário novo num endpoint existente, endpoint removido) e porque a
+  convenção é longa demais para um passo de outra skill. A `new-use-case`
+  só aponta para ela.
+- **Como foi feita:** extraída da collection feita à mão, rodada no Runner
+  (381 testes, nenhuma falha) e aprovada no PR #23. Aponta para requests
+  reais pelo número (`1.5`, `3.27`) em vez de copiar JSON.
+- **Conexões:** spec seção 2 (status e `code` de cada cenário); ADRs 0005
+  (dados fictícios), 0007 (unicidade com caixa diferente), 0009 (formato
+  de erro), 0012 (422). Os testes de controller da `new-use-case` são a
+  lista de cenários a cobrir. Salvaguarda: `PostmanCollectionParityTest`.
+- **Como evoluir:**
+  - Primeiro uso real: o próximo endpoint. O que faltar vira a segunda
+    versão (AI_USAGE.md, seção 5).
+  - Hoje o agente não roda a collection; a pessoa roda no Runner. Evolução
+    natural: rodar a collection com o Newman no CI, contra o compose que
+    o CI já sobe. Aí "a request está certa" também passa a ser verificado,
+    e a seção 5 da skill troca o Runner pelo comando.
+  - Parâmetro de query novo num endpoint existente não é pego pela
+    paridade, que compara verbo e caminho. Se isso acontecer, o teste
+    passa a comparar também os parâmetros do OpenAPI.
+
 ## Skills consideradas e não criadas
 
 | Ideia | Por que não virou skill |
@@ -102,6 +137,7 @@ Arquivo: [.claude/skills/domain-event/SKILL.md](../../.claude/skills/domain-even
 | Migration avulsa | Toda migration até aqui nasceu dentro de um caso de uso, e a `new-use-case` já cobre nome, constraints e rollback; `MigrationRollbackConventionTest` e `MigrationRollbackIntegrationTest` pegam o que faltar |
 | Escrever ADR | O formato é curto e o índice em `docs/adr/README.md` serve de exemplo. O difícil é a decisão, que é de uma pessoa, não um passo mecânico |
 | Revisão de PR | O template e o CI cobrem a forma. Uma skill para o agente revisar o próprio trabalho repetiria o viés de quem escreveu; a revisão fica com uma pessoa |
+| Hook que chama a `postman-collection` ao criar endpoint | Um hook não chama skill: só devolve um aviso ao agente, e só dentro do Claude Code, então quem edita à mão passaria direto. Detectar endpoint novo por regex no diff também é frágil (path na classe, constante). O `PostmanCollectionParityTest` já avisa pessoas e agentes no build, que a `new-use-case` manda rodar; o hook só repetiria o aviso |
 
 ## Como alguém do time usa o kit
 O caminho é o mesmo para qualquer mudança. O exemplo abaixo é real: a
@@ -175,6 +211,7 @@ Definidas em `.claude/settings.json`:
 | `MigrationRollbackConventionTest` | migration sem script de rollback em `db/rollback`, ou com nome divergente |
 | `MigrationRollbackIntegrationTest` (CI) | rollback que não desfaz a migration ou deixa o histórico do Flyway incoerente |
 | `SkillReferencesTest` | skill que cita arquivo, método, teste ou ADR que não existe mais |
+| `PostmanCollectionParityTest` | endpoint do `/v3/api-docs` sem request na collection do Postman, ou request para endpoint removido ou renomeado |
 | CI obrigatório na main | merge com build quebrado |
 | Ruleset da main | push direto, force push, PR com conversa aberta |
 | Secret scanning + push protection | segredo commitado |
@@ -194,8 +231,13 @@ lê cada `.claude/skills/*/SKILL.md` e confere:
 | Método de classe do projeto (`EmployeeController.list`) | a classe tem um método com esse nome. Classes de fora (`UUID`, `Instant`) são ignoradas |
 | Nome de teste ou identificador longo (`inactivationIsRecordedOnce`) | aparece no código |
 | ADR (`ADR 0015`) | existe em `docs/adr` |
+| Request do Postman pelo número (`1.5`) | a collection tem uma request cujo nome começa por esse número; renumerar ou remover a request quebra o build |
 
 Placeholders (`V{n}__verbo_objeto.sql`, `<recurso>`) são ignorados.
+Não use crase dupla (uma crase dentro da outra) numa skill: o verificador
+emparelha as crases uma a uma, e o resto do arquivo passa a ser lido
+desencontrado. Isso aconteceu na `postman-collection`, e o mínimo de
+referências pegou.
 
 **Por que confiar nele:**
 - O teste também exige um mínimo de 20 referências conferidas por skill.
