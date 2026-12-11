@@ -7,7 +7,7 @@
 O Dockerfile (ADR 0016) usava `amazoncorretto:21-alpine` nas duas
 etapas. Essa imagem traz o JDK completo, com `javac`, `jlink` e outras
 ferramentas de desenvolvimento, que a aplicação não usa em execução. Uma
-avaliação externa apontou que a imagem final só precisa de um JRE.
+revisão crítica do código apontou que a imagem final só precisa de um JRE.
 
 O Corretto não publica JRE sobre alpine; a variante sem ferramentas
 (`amazoncorretto:21-al2023-headless`) usa o Amazon Linux 2023, é maior

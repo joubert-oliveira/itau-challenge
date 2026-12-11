@@ -34,7 +34,7 @@
     confirmação; e algumas coisas são bloqueadas de vez: ler `.env` e
     segredos, force push, push na main, `git reset --hard`, merge de PR,
     apagar o repositório e acessar a internet por `curl`/`wget`. O merge
-    ficou sempre comigo. Depois de uma revisão externa, o agente também
+    ficou sempre comigo. Depois de uma revisão crítica, o agente também
     deixou de poder editar o próprio `settings.json`, e mudar os arquivos
     de build passou a pedir minha confirmação, porque o `./gradlew`
     liberado sem pergunta, junto com o build editável, era um jeito de
@@ -48,7 +48,7 @@
     implementar dentro dessas escolhas e apontar quando algo não fechasse.
     As versões exatas das bibliotecas foram conferidas e registradas ali
     na fase 1.
-  - Skills: duas, `new-use-case` e `domain-event`. A regra que eu impus foi
+  - Skills: três, `new-use-case`, `domain-event` e `postman-collection`. A regra que eu impus foi
     que skill só nasce depois que o padrão foi feito sem ela e aprovado
     por mim, e que cada uso registra o que faltou (seção 5).
 
@@ -57,7 +57,7 @@
 |---|---|---|
 | PRD, spec e ADRs | ambos | O agente redigiu e levantou as lacunas com trade-offs; eu decidi cada uma |
 | Esqueleto do projeto | agente livre, com minha revisão | Trabalho de configuração (Gradle, ArchUnit, Checkstyle, JaCoCo, CI), onde as salvaguardas dizem se ficou certo |
-| Department | agente livre, sem skill, com minha revisão | Era o padrão de referência: precisava nascer revisado linha a linha antes de virar skill |
+| Department | agente livre, sem skill, com minha revisão | Era o padrão de referência: precisava nascer revisado nas decisões de desenho, que passaram todas por mim, antes de virar skill |
 | Position e Employee | skill `new-use-case` | O padrão já estava aprovado; a skill evitava refazer as mesmas escolhas e mostrou o que ainda faltava nela |
 | Eventos e outbox | agente livre (criação), depois skill `domain-event` (inativação) | Mesma lógica do Department: primeiro o padrão revisado, depois a skill |
 | Docker e CI | agente livre | CI feito no esqueleto; Docker é feito uma vez só e não justifica skill |
@@ -81,57 +81,62 @@ Quando cada skill foi criada:
   que a torna obrigatória.
 
 ## 3. Decisões
+Cada decisão passou por três passos: o agente de codificação levantava
+a lacuna com as opções e uma recomendação; eu discutia os trade-offs
+com o agente de contexto, que não via o código; e só então eu
+respondia.
+
 | # | Decisão | O que o agente sugeriu | O que eu decidi | Por quê | Referência |
 |---|---|---|---|---|---|
-| 1 | Unicidade ignorando maiúsculas | Nome de departamento e título + nível sem diferenciar maiúsculas, após trim; centro de custo em maiúsculas | Aceito após pesquisar os trade-offs no agente de contexto | Evita "RH" e "rh" duplicados; coerente com o e-mail | ADR 0007 |
-| 2 | Mecanismo da unicidade no banco | Coluna de chave normalizada com `UNIQUE`, em vez de índice sobre `lower(...)` (o agente não confirmou o suporte do H2) | Aceito após pesquisar os trade-offs no agente de contexto | Mesmo SQL no PostgreSQL e no H2 (ADR 0002) | ADR 0007 |
-| 3 | Falha nos consumidores | 3 tentativas + `people.employee.dlq`; standalone só loga | Aceito após pesquisar os trade-offs no agente de contexto | Não trava a partição e não perde o evento | ADR 0008 |
-| 4 | Exemplo `?department=RH` | Manter nome exato e usar "RH" nos exemplos | Aceito após pesquisar os trade-offs no agente de contexto | Segue o enunciado sem inventar regra | spec §2 |
-| 5 | `{id}` que não é UUID | 400 problem+json | Aceito após pesquisar os trade-offs no agente de contexto | Separa erro do cliente de recurso ausente | spec §2 |
-| 6 | `outbox.id` | Igual ao `eventId` | Aceito após pesquisar os trade-offs no agente de contexto | Um id só para rastrear outbox, Kafka e histórico | spec §3 |
-| 7 | Módulos Gradle | Um módulo, camadas pelo ArchUnit | Aceito após pesquisar os trade-offs no agente de contexto | Build simples; a skill gera tudo num lugar | ADR 0001 |
-| 8 | Checkstyle | Configuração enxuta própria, falhando o build | Aceito após pesquisar os trade-offs no agente de contexto | Só regras com motivo; sem ruído de formatação | `config/checkstyle` |
-| 9 | Perfil padrão | `app` (PostgreSQL); `standalone` explícito | Aceito após pesquisar os trade-offs no agente de contexto, com `bootRun` dos dois perfis no README | ADR 0002 diz PostgreSQL padrão | README |
-| 10 | `Location` sem GET correspondente | Criar `GET /{id}` para os três recursos | Aceito após pesquisar os trade-offs no agente de contexto | `Location` útil, sem link quebrado | spec §2 |
-| 11 | `createdAt` de Department e Position | Definido pelo domínio com `Clock`, exposto na resposta | Aceito após pesquisar os trade-offs no agente de contexto | Mesmo tratamento do Employee; testável | spec §1 |
-| 12 | Formato de erro | problem+json com `code` estável; mensagens em inglês | Aceito após pesquisar os trade-offs no agente de contexto | Cliente decide pelo `code`, não pelo texto | ADR 0009 |
-| 13 | Onde validar | Só no domínio, sem Bean Validation na Request | Aceito após pesquisar os trade-offs no agente de contexto | Regra num lugar só | ADR 0009 |
-| 14 | Constraint violada | Adapter traduz pelo nome da constraint | Aceito após pesquisar os trade-offs no agente de contexto | Mesma mensagem do serviço; FK não vira 409 | ADR 0009 |
-| 15 | Pacotes | Camada primeiro, recurso depois | Aceito após pesquisar os trade-offs no agente de contexto | ArchUnit sem mudança | ADR 0010 |
-| 16 | Cobertura | `build`: 80% em domain e application (unitários); CI: 80% total | Aceito após pesquisar os trade-offs no agente de contexto | Build local útil sem Docker | decisions.md |
+| 1 | Unicidade ignorando maiúsculas | Nome de departamento e título + nível sem diferenciar maiúsculas, após trim; centro de custo em maiúsculas | No lugar da comparação exata, que deixaria "RH" e "rh" como departamentos diferentes | Evita "RH" e "rh" duplicados; coerente com o e-mail | ADR 0007 |
+| 2 | Mecanismo da unicidade no banco | Coluna de chave normalizada com `UNIQUE`, em vez de índice sobre `lower(...)` (o agente não confirmou o suporte do H2) | No lugar do índice sobre `lower(...)`, que exigiria migrations separadas por banco | Mesmo SQL no PostgreSQL e no H2 (ADR 0002) | ADR 0007 |
+| 3 | Falha nos consumidores | 3 tentativas + `people.employee.dlq`; standalone só loga | No lugar de retentar sem fim (trava a partição) ou só logar (perde o evento) | Não trava a partição e não perde o evento | ADR 0008 |
+| 4 | Exemplo `?department=RH` | Manter nome exato e usar "RH" nos exemplos | Filtro pelo nome exato, sem criar sigla nem apelido de departamento | Segue o enunciado sem inventar regra | spec §2 |
+| 5 | `{id}` que não é UUID | 400 problem+json | 400 para `{id}` mal formado, e não 404 | Separa erro do cliente de recurso ausente | spec §2 |
+| 6 | `outbox.id` | Igual ao `eventId` | Um id só, sem chave própria no outbox | Um id só para rastrear outbox, Kafka e histórico | spec §3 |
+| 7 | Módulos Gradle | Um módulo, camadas pelo ArchUnit | Um módulo, com as camadas garantidas pelo ArchUnit, e não por módulos Gradle separados | Build simples; a skill gera tudo num lugar | ADR 0001 |
+| 8 | Checkstyle | Configuração enxuta própria, falhando o build | Só regras com motivo, sem regras de formatação | Só regras com motivo; sem ruído de formatação | `config/checkstyle` |
+| 9 | Perfil padrão | `app` (PostgreSQL); `standalone` explícito | Com o `bootRun` dos dois perfis no README | ADR 0002 diz PostgreSQL padrão | README |
+| 10 | `Location` sem GET correspondente | Criar `GET /{id}` para os três recursos | `GET /{id}` nos três recursos, para o `Location` não apontar para o vazio | `Location` útil, sem link quebrado | spec §2 |
+| 11 | `createdAt` de Department e Position | Definido pelo domínio com `Clock`, exposto na resposta | `createdAt` vem do `Clock` do domínio, não do banco | Mesmo tratamento do Employee; testável | spec §1 |
+| 12 | Formato de erro | problem+json com `code` estável; mensagens em inglês | No lugar de URI própria por erro em `type` e de mensagens em português | Cliente decide pelo `code`, não pelo texto | ADR 0009 |
+| 13 | Onde validar | Só no domínio, sem Bean Validation na Request | No lugar de Bean Validation na Request além do domínio | Regra num lugar só | ADR 0009 |
+| 14 | Constraint violada | Adapter traduz pelo nome da constraint | No lugar de um 409 genérico para qualquer violação, que transformaria FK em 409 | Mesma mensagem do serviço; FK não vira 409 | ADR 0009 |
+| 15 | Pacotes | Camada primeiro, recurso depois | No lugar de recurso primeiro (`department.domain`), que exigiria reescrever o ArchUnit | ArchUnit sem mudança | ADR 0010 |
+| 16 | Cobertura | `build`: 80% em domain e application (unitários); CI: 80% total | Só unitários no build local, e o total na CI | Build local útil sem Docker | decisions.md |
 | 17 | Rollback de migrations | (pedido meu) | Toda migration com script `_rollback_plan` em pasta separada, não executado no merge | Flyway só anda para frente; o plano de volta tem de existir antes de precisar dele | ADR 0011 |
-| 18 | Detalhes do rollback | Pasta `db/rollback` fora do classpath; script apaga a versão em `flyway_schema_history`; testes de convenção e de execução | Aceito após pesquisar os trade-offs no agente de contexto (aprovado no PR #3) | O script fica fora do jar, e os testes garantem que ele existe e funciona | ADR 0011 |
-| 19 | Departamento ou cargo inexistente | Exceção nova `UnprocessableReferenceException` (422, com `field`) e códigos `EMPLOYEE_DEPARTMENT_NOT_FOUND`/`EMPLOYEE_POSITION_NOT_FOUND`; FK traduzida no mesmo 422 | Aceito após pesquisar os trade-offs no agente de contexto | Um `code` não muda de status conforme o endpoint | ADR 0012 |
-| 20 | Formato do e-mail | Regex pragmática `algo@dominio.tld`, trim, minúsculas, até 254 | Aceito após pesquisar os trade-offs no agente de contexto | Quem prova o endereço é o envio, não a regex | spec §1 |
-| 21 | `departmentId` que não é UUID | Campo `UUID` na request: `MALFORMED_REQUEST`; ausente: `INVALID_FIELD` | Aceito após pesquisar os trade-offs no agente de contexto | Igual ao `{id}` do caminho; formato não é regra de negócio | ADR 0012 |
-| 22 | Resposta do colaborador | Ids planos de departamento e cargo | Aceito após pesquisar os trade-offs no agente de contexto | Sem join nem acoplamento entre agregados | spec §2 |
-| 23 | Ordem da lista e da busca | Por `name_key` (minúsculas) e depois `id` | Aceito após pesquisar os trade-offs no agente de contexto | Mesma ordem no PostgreSQL e no H2; paginação estável | spec §2 |
-| 24 | `status`, `page` e `size` inválidos | 400 `INVALID_FIELD`, sem ajuste silencioso; `status` sem diferenciar maiúsculas | Aceito após pesquisar os trade-offs no agente de contexto | O cliente vê o erro em vez de receber outra página | spec §2 |
-| 25 | Fase 4 em dois PRs | Employee agora; outbox, evento e consumidores no seguinte | Aceito após pesquisar os trade-offs no agente de contexto | PRs revisáveis; o PLAN já separava os itens | PLAN |
-| 26 | Dados pessoais em log de erro | Constraint sem tradução sem a causa original. Ao rodar os testes, o agente achou um segundo vazamento: o Hibernate loga a mensagem do banco, com o e-mail, em toda violação; logger desligado | Aceito após pesquisar os trade-offs no agente de contexto (o segundo ponto entrou na mesma decisão) | ADR 0005 valia só no papel para o log do Hibernate | ADR 0013 |
-| 27 | Várias instâncias lendo o outbox | Sem trava; duplicata tolerada pelos consumidores (sem confirmação do `SKIP LOCKED` no H2) | Aceito após pesquisar os trade-offs no agente de contexto | Duplicar é aceitável, perder não | ADR 0014 |
-| 28 | Kafka fora ao publicar | Lote de 100 a cada 1 s; para na primeira falha; timeouts do produtor de 5 a 10 s | Aceito após pesquisar os trade-offs no agente de contexto | Mantém a ordem por colaborador | ADR 0014 |
-| 29 | Formato da mensagem | Envelope JSON como texto, chave employeeId, mesmo texto no Spring Events | Aceito após pesquisar os trade-offs no agente de contexto | Um formato para os dois consumidores | spec §3 |
-| 30 | Histórico da criação | `previous_status` nulo, `new_status` = ACTIVE; consulta + constraint para repetidos | Aceito após pesquisar os trade-offs no agente de contexto | Sem inventar status anterior | spec §3 |
-| 31 | Retentativas e DLQ | 3 no total, 1 s; ilegível direto para a DLQ; tópicos com 3 partições | Aceito após pesquisar os trade-offs no agente de contexto | Retentar ilegível não muda o resultado | ADR 0014 |
-| 32 | Log estruturado | Pares chave-valor do SLF4J + JSON ECS do Boot no perfil `app` (o agente disse não ter certeza do suporte e conferiu na classe e num teste) | Aceito após pesquisar os trade-offs no agente de contexto | Sem dependência nova | ADR 0014 |
-| 33 | Teste do Kafka fora | Pausar o container num contexto próprio | Aceito após pesquisar os trade-offs no agente de contexto | Prova o comportamento real | `KafkaOutageIntegrationTest` |
-| 34 | Teste do consumidor falhando | Mock do consumidor de histórico, contexto próprio | Aceito após pesquisar os trade-offs no agente de contexto | Conta as 3 tentativas e lê a DLQ | `ConsumerFailureIntegrationTest` |
-| 35 | Limpeza do outbox | Fora desta entrega, como limitação documentada | Aceito após pesquisar os trade-offs no agente de contexto | Fora do escopo do enunciado | ADR 0014 |
-| 36 | Dois DELETE simultâneos | Trava de linha na leitura (`FOR UPDATE`), regra no domínio | Aceito após pesquisar os trade-offs no agente de contexto | Sem migration nem erro novo; teste com 8 pedidos falha sem a trava | ADR 0015 |
-| 37 | Data da inativação no colaborador | Não criar; fica no histórico | Aceito após pesquisar os trade-offs no agente de contexto | Não inventar campo fora do enunciado | spec §1 |
-| 38 | E-mail de inativo | Continua único (409) | Aceito após pesquisar os trade-offs no agente de contexto | Liberar mexeria na ADR 0007 sem reativação | spec §1 |
-| 39 | Senha do PostgreSQL no compose | Vem de `.env` fora do Git, sem valor padrão; o compose para sem ela | Aceito após pesquisar os trade-offs no agente de contexto | Senha no código é proibida; custa um passo antes do `up` | ADR 0016 |
-| 40 | Imagem do Kafka no compose | `apache/kafka:4.4.0` (JVM), um nó KRaft | Aceito após pesquisar os trade-offs no agente de contexto | Mesma versão dos testes, imagem padrão | ADR 0016 |
-| 41 | Portas expostas | Só a 8080; banco e Kafka na rede interna | Aceito após pesquisar os trade-offs no agente de contexto | Menos portas abertas e um listener só no Kafka | ADR 0016 |
-| 42 | Ordem de subida e dados | Healthcheck nos três serviços, app depois dos outros, volume nomeado | Aceito após pesquisar os trade-offs no agente de contexto | `up --wait` só termina com tudo pronto | ADR 0016 |
-| 43 | Build da imagem | Compila dentro do Docker, jar em camadas, sem root | Aceito após pesquisar os trade-offs no agente de contexto | Só Docker na máquina; camadas aceleram rebuild | ADR 0016 |
-| 44 | Prova contínua do critério 9 | CI sobe o compose e roda um teste de fumaça | Aceito após pesquisar os trade-offs no agente de contexto | Sem isso, o compose quebra sem ninguém ver | ADR 0016 |
+| 18 | Detalhes do rollback | Pasta `db/rollback` fora do classpath; script apaga a versão em `flyway_schema_history`; testes de convenção e de execução | Aprovado no PR #3, no lugar de undo migrations do Flyway (edição paga) e de rollback só descrito no PR | O script fica fora do jar, e os testes garantem que ele existe e funciona | ADR 0011 |
+| 19 | Departamento ou cargo inexistente | Exceção nova `UnprocessableReferenceException` (422, com `field`) e códigos `EMPLOYEE_DEPARTMENT_NOT_FOUND`/`EMPLOYEE_POSITION_NOT_FOUND`; FK traduzida no mesmo 422 | No lugar de reusar `DEPARTMENT_NOT_FOUND` com 422 ou de um `REFERENCE_NOT_FOUND` genérico | Um `code` não muda de status conforme o endpoint | ADR 0012 |
+| 20 | Formato do e-mail | Regex pragmática `algo@dominio.tld`, trim, minúsculas, até 254 | Regex simples, sem tentar validar o endereço por completo | Quem prova o endereço é o envio, não a regex | spec §1 |
+| 21 | `departmentId` que não é UUID | Campo `UUID` na request: `MALFORMED_REQUEST`; ausente: `INVALID_FIELD` | No lugar de receber `departmentId` como texto e converter no domínio | Igual ao `{id}` do caminho; formato não é regra de negócio | ADR 0012 |
+| 22 | Resposta do colaborador | Ids planos de departamento e cargo | Só os ids, sem embutir departamento e cargo na resposta | Sem join nem acoplamento entre agregados | spec §2 |
+| 23 | Ordem da lista e da busca | Por `name_key` (minúsculas) e depois `id` | Nome normalizado e depois `id` como desempate | Mesma ordem no PostgreSQL e no H2; paginação estável | spec §2 |
+| 24 | `status`, `page` e `size` inválidos | 400 `INVALID_FIELD`, sem ajuste silencioso; `status` sem diferenciar maiúsculas | Erro explícito, sem corrigir o parâmetro em silêncio | O cliente vê o erro em vez de receber outra página | spec §2 |
+| 25 | Fase 4 em dois PRs | Employee agora; outbox, evento e consumidores no seguinte | Dois PRs na fase 4 | PRs revisáveis; o PLAN já separava os itens | PLAN |
+| 26 | Dados pessoais em log de erro | Constraint sem tradução sem a causa original. Ao rodar os testes, o agente achou um segundo vazamento: o Hibernate loga a mensagem do banco, com o e-mail, em toda violação; logger desligado | Estendi a decisão ao segundo vazamento (logger do Hibernate desligado), no lugar de mascarar valores no padrão de log | ADR 0005 valia só no papel para o log do Hibernate | ADR 0013 |
+| 27 | Várias instâncias lendo o outbox | Sem trava; duplicata tolerada pelos consumidores (sem confirmação do `SKIP LOCKED` no H2) | No lugar de `SKIP LOCKED`, sem suporte confirmado no H2 | Duplicar é aceitável, perder não | ADR 0014 |
+| 28 | Kafka fora ao publicar | Lote de 100 a cada 1 s; para na primeira falha; timeouts do produtor de 5 a 10 s | No lugar de pular o evento que falhou e seguir o lote, que embaralharia a ordem | Mantém a ordem por colaborador | ADR 0014 |
+| 29 | Formato da mensagem | Envelope JSON como texto, chave employeeId, mesmo texto no Spring Events | Um envelope só para Kafka e Spring Events | Um formato para os dois consumidores | spec §3 |
+| 30 | Histórico da criação | `previous_status` nulo, `new_status` = ACTIVE; consulta + constraint para repetidos | `previous_status` nulo na criação, sem inventar status anterior | Sem inventar status anterior | spec §3 |
+| 31 | Retentativas e DLQ | 3 no total, 1 s; ilegível direto para a DLQ; tópicos com 3 partições | No lugar de retentar também a mensagem ilegível | Retentar ilegível não muda o resultado | ADR 0014 |
+| 32 | Log estruturado | Pares chave-valor do SLF4J + JSON ECS do Boot no perfil `app` (o agente disse não ter certeza do suporte e conferiu na classe e num teste) | Depois de o agente conferir o suporte na classe e num teste | Sem dependência nova | ADR 0014 |
+| 33 | Teste do Kafka fora | Pausar o container num contexto próprio | Kafka pausado de verdade, não simulado | Prova o comportamento real | `KafkaOutageIntegrationTest` |
+| 34 | Teste do consumidor falhando | Mock do consumidor de histórico, contexto próprio | Mock num contexto próprio, para não afetar os outros testes | Conta as 3 tentativas e lê a DLQ | `ConsumerFailureIntegrationTest` |
+| 35 | Limpeza do outbox | Fora desta entrega, como limitação documentada | Fora desta entrega, no lugar de um job de limpeza | Fora do escopo do enunciado | ADR 0014 |
+| 36 | Dois DELETE simultâneos | Trava de linha na leitura (`FOR UPDATE`), regra no domínio | No lugar de trava otimista (pediria migration e erro novo) ou de `UPDATE ... WHERE` (regra no SQL) | Sem migration nem erro novo; teste com 8 pedidos falha sem a trava | ADR 0015 |
+| 37 | Data da inativação no colaborador | Não criar; fica no histórico | A data fica só no histórico, sem campo novo no colaborador | Não inventar campo fora do enunciado | spec §1 |
+| 38 | E-mail de inativo | Continua único (409) | O e-mail continua único mesmo com o colaborador inativo | Liberar mexeria na ADR 0007 sem reativação | spec §1 |
+| 39 | Senha do PostgreSQL no compose | Vem de `.env` fora do Git, sem valor padrão; o compose para sem ela | No lugar de senha padrão no compose ou de PostgreSQL sem senha | Senha no código é proibida; custa um passo antes do `up` | ADR 0016 |
+| 40 | Imagem do Kafka no compose | `apache/kafka:4.4.0` (JVM), um nó KRaft | A mesma imagem e versão dos testes | Mesma versão dos testes, imagem padrão | ADR 0016 |
+| 41 | Portas expostas | Só a 8080; banco e Kafka na rede interna | No lugar de expor também PostgreSQL e Kafka | Menos portas abertas e um listener só no Kafka | ADR 0016 |
+| 42 | Ordem de subida e dados | Healthcheck nos três serviços, app depois dos outros, volume nomeado | Subida em ordem por healthcheck | `up --wait` só termina com tudo pronto | ADR 0016 |
+| 43 | Build da imagem | Compila dentro do Docker, jar em camadas, sem root | No lugar de copiar um jar compilado no host | Só Docker na máquina; camadas aceleram rebuild | ADR 0016 |
+| 44 | Prova contínua do critério 9 | CI sobe o compose e roda um teste de fumaça | A CI sobe o compose em todo PR | Sem isso, o compose quebra sem ninguém ver | ADR 0016 |
 | 45 | Verificação periódica das skills | Três opções: só conferência de referências no build; essa conferência mais um teste real com o agente, rodado à mão; ou o teste real mensal no CI | Só a conferência no build | Sem custo e roda sempre; o teste real fica como evolução | docs/skills/README.md |
-| 46 | Autenticação, autorização e correlação (apontadas por uma avaliação externa) | Implementar agora; pôr só um `correlationId` no envelope; ou registrar fora do escopo, com riscos e caminho de evolução | Registrar fora do escopo | O enunciado não pede, e papéis e acesso ao e-mail são regra de negócio que não está na spec | ADR 0017 |
-| 47 | Ciclo entre `messaging` e `persistence.outbox` (apontado por uma avaliação externa) | Mover só o codec; pacote `outbox` com relay, store e publicador, e codec em `envelope`; ou tudo do outbox, inclusive o JPA, num pacote só | Pacote `outbox` e codec em `envelope`, com regra de ciclos no ArchUnit | Quebra o ciclo sem tirar o JPA de `persistence` (ADR 0010); a regra impede a volta | ADR 0018 |
-| 48 | Imagem final do Docker com o JDK completo (apontado por uma avaliação externa) | JRE alpine (Temurin); distroless; JRE próprio com `jlink` | `eclipse-temurin:21-jre-alpine` | 628 MB → 437 MB sem mexer no healthcheck do compose; distroless e `jlink` ficam como evolução | ADR 0019 |
-| 49 | Vazão baixa do outbox, um envio síncrono por vez (apontado por uma avaliação externa) | Envio do lote sem espera, aceitando ordem trocada só na falha; o mesmo com ordem estrita (`max.in.flight=1`); ou só aumentar lote e intervalo | Envio sem espera, marcação em lote e fila sem intervalo; ordem trocada aceita na falha | Mil eventos: 25,5 s → 1,4 s; os consumidores já toleram ordem trocada e repetição | ADR 0020 |
+| 46 | Autenticação, autorização e correlação | Implementar agora; pôr só um `correlationId` no envelope; ou registrar fora do escopo, com riscos e caminho de evolução | Registrar fora do escopo | O enunciado não pede, e papéis e acesso ao e-mail são regra de negócio que não está na spec | ADR 0017 |
+| 47 | Ciclo entre `messaging` e `persistence.outbox` | Mover só o codec; pacote `outbox` com relay, store e publicador, e codec em `envelope`; ou tudo do outbox, inclusive o JPA, num pacote só | Pacote `outbox` e codec em `envelope`, com regra de ciclos no ArchUnit | Quebra o ciclo sem tirar o JPA de `persistence` (ADR 0010); a regra impede a volta | ADR 0018 |
+| 48 | Imagem final do Docker com o JDK completo | JRE alpine (Temurin); distroless; JRE próprio com `jlink` | `eclipse-temurin:21-jre-alpine` | 628 MB → 437 MB sem mexer no healthcheck do compose; distroless e `jlink` ficam como evolução | ADR 0019 |
+| 49 | Vazão baixa do outbox, um envio síncrono por vez | Envio do lote sem espera, aceitando ordem trocada só na falha; o mesmo com ordem estrita (`max.in.flight=1`); ou só aumentar lote e intervalo | Envio sem espera, marcação em lote e fila sem intervalo; ordem trocada aceita na falha | Mil eventos: 25,5 s → 1,4 s; os consumidores já toleram ordem trocada e repetição | ADR 0020 |
 | 50 | Manter a collection do Postman em dia com a API | Eu pedi um hook que chamasse uma skill a cada endpoint novo. O agente mostrou que hook não chama skill, só avisa o agente e só no Claude Code, e propôs teste de paridade no build, skill para a forma da request e hook opcional | Teste de paridade (`/v3/api-docs` × collection) e skill `postman-collection`; sem hook | O teste vale para pessoas e agentes; o agente já roda o build, então o hook só repetiria o aviso | docs/skills/README.md |
 
 ## 4. Intervenções (mínimo 5)
@@ -177,27 +182,38 @@ Quando cada skill foi criada:
   conferido. Na ADR 0015 cravou que o `LOCK_TIMEOUT` padrão do H2 é 1 s;
   antes, um teste esperava um texto de erro que não era o que o Spring
   realmente produz.
-- Como foi detectado: o teste falhou no primeiro caso; no segundo, o
-  próprio agente revisou a ADR antes do commit e percebeu que não tinha
-  fonte para o número.
-- Como corrigi: o teste passou a verificar a mensagem real; o número saiu
-  da ADR, que ficou só com o que foi comprovado.
-- O que mudei para que não acontecesse de novo: a regra do `CLAUDE.md`
-  ("se não tiver certeza de versão ou API, diga") passou a ser cobrada nas
-  revisões. Nos eventos funcionou: o agente avisou que não sabia se o log
-  JSON do Spring Boot incluía os campos e conferiu na classe e num teste
-  antes de depender disso (decisão 32).
+- Como foi detectado: nenhum dos dois chegou à main. O texto de erro
+  errado fez o teste falhar no build. O número da ADR o próprio agente
+  apontou antes do commit, porque a regra do `CLAUDE.md` manda dizer
+  quando não há certeza sobre versão ou API, e a correção ficou
+  registrada na descrição do PR #11, que li antes do merge.
+- Como corrigi: o teste passou a verificar a mensagem real, e o número
+  saiu da ADR, que ficou só com o que foi comprovado.
+- O que mudei para que não acontecesse de novo: a lição foi que a regra
+  precisa estar escrita para o agente se policiar; sem ela, o número
+  teria entrado na ADR como fato. A regra ficou no `CLAUDE.md` e passou a
+  ser cobrada nas revisões. Nos eventos ela funcionou: o agente avisou
+  que não sabia se o log JSON do Spring Boot incluía os campos e conferiu
+  na classe e num teste antes de depender disso (decisão 32).
 
 ### Intervenção 5: vazamento de e-mail no log
-- O que o agente fez: eu tinha aprovado tirar a causa original das
-  violações de constraint desconhecidas, para não levar o e-mail ao log.
-  Rodando os testes, o agente achou um segundo vazamento que ninguém tinha
-  previsto: o Hibernate loga a mensagem do banco, com o valor da linha,
-  em toda violação.
-- Como foi detectado: o agente procurou o e-mail de teste na saída dos
-  testes e encontrou.
-- Como corrigi: aceitei estender a decisão: logger do Hibernate desligado,
-  e testes que capturam a saída e falham se o e-mail aparecer.
+- O que o agente fez: no passo 0 da fase 4 (PR #7), aprovei tirar a
+  causa original das violações de constraint desconhecidas, para não
+  levar o e-mail ao log (item 8; ADR 0005). Isso fechava só um caminho.
+  O Hibernate também loga a mensagem do banco, com o valor da linha, em
+  toda violação, e ninguém tinha previsto isso, nem eu nem o agente.
+- Como foi detectado: ao fechar o item 8, o agente procurou o e-mail de
+  teste na saída dos testes e o encontrou nesse log. A busca nasceu do
+  item que eu tinha aprovado e da regra do `CLAUDE.md` de que logs só
+  levam ids.
+- Como corrigi: o agente propôs desligar o logger e me pediu
+  confirmação, e eu estendi a decisão a esse segundo vazamento (decisão
+  26). O erro continua chegando ao nosso tratador, que loga só o nome da
+  constraint, então desligar o logger não esconde a falha. Entraram
+  testes que capturam a saída e falham se o e-mail aparecer, no
+  PostgreSQL e no H2. Depois, nas evidências de ponta a ponta (PR #23),
+  conferi eu mesmo, com a aplicação rodando no compose, que o log do
+  consumidor e o payload do outbox só levam ids (prints 08 e 12).
 - O que mudei para que não acontecesse de novo: ADR 0013 e uma armadilha
   na skill `new-use-case`, para ninguém religar esse logger.
 
@@ -221,12 +237,19 @@ Quando cada skill foi criada:
   editável, então uma tarefa no build rodava qualquer código, com rede;
   bloquear `curl` e `wget` não impedia nada. O agente também podia editar
   o próprio `settings.json`.
-- Como foi detectado: numa revisão externa do código, depois da entrega.
+- Como foi detectado: na revisão crítica que pedi depois de fechar o
+  plano.
   Eu tinha tratado o `deny` como limite real, sem testar outro caminho.
-- Como corrigi: o agente não edita mais `.claude/settings.json` nem
-  `settings.local.json` (`deny`), e mudar os arquivos de build e do
-  wrapper pede minha confirmação (`ask`). O `./gradlew` segue liberado:
-  o que ele roda só muda com o meu aval.
+- Como corrigi: pedi as mudanças ao agente sem commit, para revisar
+  antes. Ele bloqueou a edição de `.claude/settings.json` e
+  `settings.local.json` (`deny`) e passou a exigir minha confirmação para
+  mudar os arquivos de build e do wrapper (`ask`). A regra de `ask` das
+  migrations (intervenção 8) eu acrescentei à mão, porque o `deny` já
+  valia e o agente não podia mais editar o arquivo. Antes do commit,
+  testei numa sessão nova: o pedido para editar o `settings.json` foi
+  recusado, e os pedidos para editar o `build.gradle.kts` e uma
+  migration pararam para pedir minha confirmação. O `./gradlew` segue
+  liberado: o que ele roda só muda com o meu aval.
 - O que mudei para que não acontecesse de novo: trato as permissões como
   atrito, não como isolamento; um comando de shell ainda escreve arquivo.
   O que segura de fato está fora do alcance do agente: revisão de todo
@@ -238,7 +261,7 @@ Quando cada skill foi criada:
   mas ela só existia no `CLAUDE.md`. O CI sobe um banco vazio a cada
   execução, então editar a V3 passaria sem erro e só falharia no deploy,
   com erro de checksum do Flyway.
-- Como foi detectado: na mesma revisão externa da intervenção 7.
+- Como foi detectado: na mesma revisão crítica da intervenção 7.
 - Como corrigi: um passo no CI compara o PR com a branch base e falha se
   uma migration existente for alterada, removida ou renomeada. Preferi
   isso a um manifesto de checksums, que quem edita a migration atualiza
@@ -248,6 +271,30 @@ Quando cada skill foi criada:
   quebrar sem perceber precisa de verificação automática, não só de texto
   no `CLAUDE.md` (ADR 0011). O limite registrado: um PR ainda pode tirar o
   passo do `ci.yml`, e isso depende da minha revisão.
+
+### Intervenção 9: commit antes da minha revisão
+- O que o agente fez: em três momentos foi direto para o commit depois de
+  terminar: o AI_USAGE (10/12), os diagramas (10/12) e a paridade da
+  collection com o Postman (11/12).
+- Como foi detectado: na hora; o commit pede minha confirmação no
+  `settings.json`.
+- Como corrigi: recusei os três ("Não faça o commit, quero revisar
+  primeiro"). Na paridade, antes de liberar, testei a salvaguarda eu
+  mesmo com um endpoint temporário (seção 7).
+- O que mudei para que não acontecesse de novo: o commit continua em
+  `ask`, e nada vai para o PR sem eu ter lido o diff.
+
+### Intervenção 10: refactor de 32 arquivos sem prova de que nada mudou
+- O que o agente fez: entregou a quebra do ciclo entre pacotes (ADR
+  0018), com 32 arquivos movidos, validada só pelo build local.
+- Como foi detectado: na revisão do diff. Perguntei se mudava alguma
+  lógica e se corria risco de quebrar.
+- Como corrigi: pedi a prova antes do commit. O agente confirmou que o
+  diff só mexia em `package` e `import` e procurou nomes de classe usados
+  como texto (logger, cabeçalhos do Kafka). Com o Docker aberto, rodou o
+  build, a integração e o compose com o teste de fumaça.
+- O que mudei para que não acontecesse de novo: refactor estrutural só
+  entra com a integração rodada, não só os unitários.
 
 ## 5. Evolução das skills
 
@@ -413,10 +460,25 @@ Quando cada skill foi criada:
   PLAN.md". Foi o prompt da fase 0 e virou o contrato do projeto inteiro:
   toda fase começou com a lista de lacunas, e nenhuma regra de negócio
   entrou sem eu ver.
-- Funcionou 2: responder item a item ("1) seguir o recomendado, 2) manter o
-  nome exato no filtro..."). É curto para mim, deixa registrado o que eu
-  escolhi e o agente consegue levar cada resposta para a spec, a ADR e
-  esta tabela de decisões.
+- Funcionou 2: a sequência de prompts com que testei, eu mesmo, a
+  paridade entre a API e a collection do Postman, além da sabotagem que o
+  agente já tinha feito:
+  1. "Agora eu quero que crie um endpoint de teste só para eu rodar
+     manualmente o build e testar"
+  2. "Agora quero que atualize o arquivo .json do postman com esse novo
+     endpoint para eu rodar manualmente dnv e ver que resolveu"
+  3. "passou, pode desfazer a alteração no arquivo .json e apagar esse
+     endpoint de teste"
+
+  Por que funcionou: o pedido era de verificação, não de implementação,
+  e eu rodava o build. Prompts curtos bastaram porque o resto já estava
+  no projeto: o teste dizia o que quebrava, e a skill
+  `postman-collection` dizia como escrever a request. O agente criou o
+  endpoint numa classe separada, marcada como temporária, e confirmou que
+  só a paridade falhava antes de me entregar. No passo 2 ele usou a skill
+  sem eu pedir, e esse foi o primeiro uso dela. O build falhou apontando
+  o endpoint sem request e voltou a passar com a request. No fim, o
+  `git status` não mostrava nada do teste.
 - Falhou e como foi reescrito: "agora vamos seguir para o próximo item do plan"
   sozinho gerou uma sequência de caixas de múltipla escolha que eu recusei
   (intervenção 1). Reescrevi pedindo as pendências em texto, numeradas,
@@ -425,7 +487,7 @@ Quando cada skill foi criada:
 
 ## 7. Verificação
 - CI obrigatório na main (ruleset), com build, testes de integração com
-  Testcontainers e cobertura mínima de 80%. Nenhum PR entrou vermelho.
+  Testcontainers e cobertura mínima de 80%.
 - Salvaguardas testadas por sabotagem, não só confiadas: uma violação de
   Checkstyle quebrou o build; um rollback renomeado quebrou o teste de
   convenção; um `DELETE` removido do rollback quebrou o teste de execução;
@@ -452,12 +514,17 @@ Quando cada skill foi criada:
   collection, voltou a passar. Endpoint e request foram apagados depois.
 - Critérios de aceite da spec com teste nomeado no PR (ex.: Kafka pausado
   no meio do teste, consumidor que sempre falha indo para a DLQ).
-- Li todo PR antes de mergear; o merge é bloqueado para o agente.
+- Em todo PR li a lógica de domínio e de aplicação, as decisões de
+  desenho, os testes de aceite e os pontos de risco. Código repetitivo
+  que segue um padrão já aprovado (adapters, mapeamentos, configuração)
+  eu li por amostra, porque as salvaguardas (ArchUnit, Checkstyle,
+  JaCoCo, testes de convenção) quebram o build se ele sair do padrão. O
+  merge é bloqueado para o agente.
 
 ## 8. O que eu não deleguei, e por quê
-- Regras de negócio e decisões de desenho: todas as 49 da seção 3 foram
-  minhas, mesmo quando segui a recomendação. O enunciado é meu problema;
-  o agente propõe, eu decido.
+- Regras de negócio e decisões de desenho: as 50 decisões da tabela
+  "Decisões" foram todas minhas, mesmo quando segui a recomendação do
+  agente. O enunciado é meu problema; o agente propõe, eu decido.
 - Merge: bloqueado no `settings.json`. É o último ponto em que eu olho o
   que vai para a main.
 - Permissões do agente: o que ele pode, o que pede e o que é proibido.
@@ -469,29 +536,39 @@ Quando cada skill foi criada:
   experiência com o que dá errado em produção.
 
 ## 9. Números
-- Tempo total aproximado: cerca de 12 horas, entre 09/12 e 10/12, da
-  fase 0 ao fim da fase 6.
-  - Medido: 9,8 horas de sessão ativa com o agente de codificação, pela
+- Tempo total aproximado: cerca de 17,5 horas, entre 09/12 e 11/12, da
+  fase 0 ao ajuste final (PR #24).
+  - Medido: 15,4 horas de sessão ativa com o agente de codificação, pela
     data e hora de cada mensagem nos registros locais do Claude Code.
     Intervalos de mais de 30 minutos sem mensagem contam como pausa e
-    ficam de fora.
+    ficam de fora. Até o fim da fase 6 foram 10,0 horas; as outras 5,4
+    vieram depois: a revisão crítica (ADRs 0017 a 0020), a collection do
+    Postman com as evidências e o teste de paridade com a skill
+    `postman-collection` (PRs #18 a #24).
   - Estimado: umas 2 horas a mais, fora das sessões, revisando PRs e
-    conversando com o agente de contexto.
+    conversando com o agente de contexto. O tempo fora das sessões em
+    11/12 (prints, Runner do Postman, revisão) não foi medido.
 - % estimada de código escrito por agentes: praticamente todo, perto de
   100% do código e da maior parte da documentação. A minha parte foi
   decidir, revisar e corrigir o rumo.
-- Custo estimado: cerca de US$ 55 em preço de API, somando os dois
-  agentes, da fase 0 ao fim da fase 6.
-  - Agente de codificação (Claude Code): cerca de US$ 40, medido.
+- Custo estimado: cerca de US$ 92 em preço de API, somando os dois
+  agentes, da fase 0 ao ajuste final (PR #24).
+  - Agente de codificação (Claude Code): cerca de US$ 77, medido. Até o
+    fim da fase 6 foram US$ 40,84; o resto veio depois, nos PRs #18 a
+    #24.
     - Como calculei: somei os tokens que cada resposta registra nas
       sessões locais (entrada, saída, gravação e leitura de cache) e
       multipliquei pela tabela de preços de cada modelo. Conferi o método
       numa sessão curta, em que o próprio Claude Code registra o custo:
       deu o mesmo valor.
-    - Quase tudo é Opus 5.5 (US$ 39,48). O resto são chamadas internas do
+    - Quase tudo é Opus 5.5 (US$ 76,35). O resto são chamadas internas do
       Claude Code em modelos Haiku (US$ 0,42).
-    - A maior parte vem da releitura do contexto em cache: 89 milhões de
-      tokens lidos do cache, contra 555 mil tokens gerados.
+    - A maior parte vem da releitura do contexto em cache: 155 milhões de
+      tokens lidos do cache, contra 1,02 milhão de tokens gerados.
+    - Preços usados, por milhão de tokens: Opus 5.5 a US$ 4 de entrada,
+      US$ 20 de saída e US$ 0,20 de leitura de cache; gravação de cache a
+      1,25× a entrada (5 minutos) e 2× (1 hora). Haiku 5.5 a US$ 0,10 e
+      US$ 0,50; Haiku 4.5 a US$ 1 e US$ 5.
   - Agente de contexto (Sonnet 5.5, no claude.ai): cerca de US$ 15. Seguindo o mesmo modelo de cálculo citado acima.
 
 ## 10. O que eu faria diferente

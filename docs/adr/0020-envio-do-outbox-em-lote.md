@@ -6,7 +6,7 @@
 ## Contexto
 A ADR 0014 definiu que o `OutboxRelay` publica um evento por vez: envia,
 espera a confirmação do Kafka (`.get()`), grava `published_at` e só então
-passa ao próximo. Uma avaliação externa apontou a vazão baixa. Havia dois
+passa ao próximo. Uma revisão crítica do código apontou a vazão baixa. Havia dois
 limites:
 
 1. **Uma ida e volta por evento**: a espera pela confirmação do Kafka mais
