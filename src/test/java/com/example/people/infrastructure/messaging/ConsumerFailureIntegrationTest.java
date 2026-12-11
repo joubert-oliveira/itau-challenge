@@ -12,6 +12,7 @@ import com.example.people.IntegrationTest;
 import com.example.people.application.employee.RecordEmployeeHistoryUseCase;
 import com.example.people.domain.employee.EmployeeCreatedEvent;
 import com.example.people.domain.employee.EmployeeStatus;
+import com.example.people.infrastructure.envelope.EventEnvelopeCodec;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;

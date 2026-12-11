@@ -2,7 +2,9 @@ package com.example.people.infrastructure.persistence.outbox;
 
 import com.example.people.domain.shared.DomainEvent;
 import com.example.people.domain.shared.EventOutbox;
-import com.example.people.infrastructure.messaging.EventEnvelopeCodec;
+import com.example.people.infrastructure.envelope.EventEnvelopeCodec;
+import com.example.people.infrastructure.outbox.OutboxMessage;
+import com.example.people.infrastructure.outbox.OutboxStore;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

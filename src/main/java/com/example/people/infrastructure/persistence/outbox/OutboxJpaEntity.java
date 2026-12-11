@@ -1,5 +1,6 @@
 package com.example.people.infrastructure.persistence.outbox;
 
+import com.example.people.infrastructure.outbox.OutboxMessage;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;

@@ -37,4 +37,9 @@ class ArchitectureTest {
     void useCasesFollowConvention() {
         ArchitectureRules.useCasesFollowConvention(BASE_PACKAGE).check(PRODUCTION_CLASSES);
     }
+
+    @Test
+    void infrastructureIsFreeOfCycles() {
+        ArchitectureRules.infrastructureIsFreeOfCycles(BASE_PACKAGE).check(PRODUCTION_CLASSES);
+    }
 }

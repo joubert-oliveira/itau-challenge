@@ -1,4 +1,4 @@
-package com.example.people.infrastructure.messaging;
+package com.example.people.infrastructure.envelope;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

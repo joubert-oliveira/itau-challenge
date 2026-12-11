@@ -1,6 +1,7 @@
 package com.example.people.infrastructure.messaging;
 
 import com.example.people.application.employee.RecordEmployeeHistoryUseCase;
+import com.example.people.infrastructure.envelope.EventEnvelopeCodec;
 import org.springframework.context.annotation.Profile;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;

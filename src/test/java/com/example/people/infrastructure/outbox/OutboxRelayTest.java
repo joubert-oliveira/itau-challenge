@@ -1,4 +1,4 @@
-package com.example.people.infrastructure.messaging;
+package com.example.people.infrastructure.outbox;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -8,8 +8,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.example.people.infrastructure.persistence.outbox.OutboxMessage;
-import com.example.people.infrastructure.persistence.outbox.OutboxStore;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;

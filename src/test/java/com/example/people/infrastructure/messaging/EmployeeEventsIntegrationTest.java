@@ -9,6 +9,7 @@ import com.example.people.application.employee.EmployeeResult;
 import com.example.people.application.employee.InactivateEmployeeUseCase;
 import com.example.people.domain.employee.EmployeeCreatedEvent;
 import com.example.people.domain.employee.EmployeeStatus;
+import com.example.people.infrastructure.envelope.EventEnvelopeCodec;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
