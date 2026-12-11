@@ -53,6 +53,7 @@
 
 ## Execução
 - Dockerfile em duas etapas, amazoncorretto:21-alpine, sem root
+  (imagem final trocada por `eclipse-temurin:21-jre-alpine` na ADR 0019)
 - docker-compose: PostgreSQL 18, Kafka e a aplicação no perfil "app"
 - Sem container: ./gradlew bootRun com perfil standalone
 

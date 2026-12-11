@@ -17,7 +17,9 @@ RUN ./gradlew bootJar --no-daemon --console=plain \
     && JAR=$(find build/libs -name '*.jar' ! -name '*-plain.jar') \
     && java -Djarmode=tools -jar "$JAR" extract --layers --launcher --destination extracted
 
-FROM amazoncorretto:21-alpine
+# Só o JRE na imagem final, sem compilador nem jlink (ADR 0019). Alpine
+# mantém o wget do healthcheck do compose e o adduser.
+FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 RUN addgroup -S people && adduser -S people -G people
 
