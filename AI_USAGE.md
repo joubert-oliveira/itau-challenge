@@ -125,6 +125,7 @@ Quando cada skill foi criada:
 | 45 | Verificação periódica das skills | Três opções: só conferência de referências no build; essa conferência mais um teste real com o agente, rodado à mão; ou o teste real mensal no CI | Só a conferência no build | Sem custo e roda sempre; o teste real fica como evolução | docs/skills/README.md |
 | 46 | Autenticação, autorização e correlação (apontadas por uma avaliação externa) | Implementar agora; pôr só um `correlationId` no envelope; ou registrar fora do escopo, com riscos e caminho de evolução | Registrar fora do escopo | O enunciado não pede, e papéis e acesso ao e-mail são regra de negócio que não está na spec | ADR 0017 |
 | 47 | Ciclo entre `messaging` e `persistence.outbox` (apontado por uma avaliação externa) | Mover só o codec; pacote `outbox` com relay, store e publicador, e codec em `envelope`; ou tudo do outbox, inclusive o JPA, num pacote só | Pacote `outbox` e codec em `envelope`, com regra de ciclos no ArchUnit | Quebra o ciclo sem tirar o JPA de `persistence` (ADR 0010); a regra impede a volta | ADR 0018 |
+| 48 | Imagem final do Docker com o JDK completo (apontado por uma avaliação externa) | JRE alpine (Temurin); distroless; JRE próprio com `jlink` | `eclipse-temurin:21-jre-alpine` | 628 MB → 437 MB sem mexer no healthcheck do compose; distroless e `jlink` ficam como evolução | ADR 0019 |
 
 ## 4. Intervenções (mínimo 5)
 
@@ -412,7 +413,7 @@ Quando cada skill foi criada:
 - Li todo PR antes de mergear; o merge é bloqueado para o agente.
 
 ## 8. O que eu não deleguei, e por quê
-- Regras de negócio e decisões de desenho: todas as 47 da seção 3 foram
+- Regras de negócio e decisões de desenho: todas as 48 da seção 3 foram
   minhas, mesmo quando segui a recomendação. O enunciado é meu problema;
   o agente propõe, eu decido.
 - Merge: bloqueado no `settings.json`. É o último ponto em que eu olho o

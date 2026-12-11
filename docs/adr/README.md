@@ -23,6 +23,7 @@ se a decisão mudar, crie uma nova e marque a antiga como "Substituída por NNNN
 | [0016](0016-execucao-com-docker-compose.md) | Execução com Docker Compose | Aceita |
 | [0017](0017-seguranca-e-rastreabilidade-fora-do-escopo.md) | Segurança e rastreabilidade ficam fora desta entrega | Aceita |
 | [0018](0018-pacotes-da-infraestrutura-de-eventos.md) | Pacotes da infraestrutura de eventos, sem ciclos | Aceita |
+| [0019](0019-imagem-final-com-jre.md) | Imagem final com JRE | Aceita |
 
 ## Modelo
 
