@@ -16,8 +16,8 @@ import java.util.stream.Stream;
 
 /**
  * Confere se o que uma skill cita ainda existe no repositório: arquivos,
- * métodos de classes do projeto, identificadores longos (nomes de teste) e
- * ADRs. Pega a skill que ficou velha porque o código mudou
+ * métodos de classes do projeto, identificadores longos (nomes de teste),
+ * ADRs e requests da collection do Postman pelo número ({@code 1.5}). Pega a skill que ficou velha porque o código mudou
  * (docs/skills/README.md, "Como verificar se as skills continuam funcionando").
  */
 final class SkillReferences {
@@ -25,11 +25,13 @@ final class SkillReferences {
     static final Path SKILLS = Path.of(".claude/skills");
     static final Path MAIN = Path.of("src/main/java/com/example/people");
     static final Path TEST = Path.of("src/test/java/com/example/people");
+    static final Path POSTMAN = Path.of("postman/people-service.postman_collection.json");
 
     private static final Pattern CODE = Pattern.compile("`([^`]+)`");
-    private static final Pattern FILE = Pattern.compile("[\\w./-]+\\.(java|sql|md|yaml|yml|kts)");
+    private static final Pattern FILE = Pattern.compile("[\\w./-]+\\.(java|sql|md|yaml|yml|kts|json)");
     private static final Pattern CLASS_METHOD = Pattern.compile("([A-Z]\\w*)\\.([a-z]\\w*)(\\(.*\\))?");
     private static final Pattern LONG_IDENTIFIER = Pattern.compile("[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*){3,}");
+    private static final Pattern POSTMAN_REQUEST = Pattern.compile("\\d+\\.\\d+");
     private static final Pattern ADR = Pattern.compile("\\b(00\\d\\d)\\b");
     private static final List<String> PLACEHOLDERS = List.of("<", ">", "{", "}", "*", "...", " ");
     private static final List<String> SKIPPED_DIRS = List.of("build", ".gradle", ".git", ".idea", "node_modules");
@@ -42,6 +44,7 @@ final class SkillReferences {
     private final Map<String, List<Path>> filesByName = new HashMap<>();
     private final Map<String, String> sourceByClass = new HashMap<>();
     private final StringBuilder allSource = new StringBuilder();
+    private String postmanCollection = "";
 
     SkillReferences(Path root) {
         this.root = root;
@@ -70,6 +73,11 @@ final class SkillReferences {
                 checked++;
                 if (!fileExists(token)) {
                     problems.add("arquivo não encontrado: " + token);
+                }
+            } else if (POSTMAN_REQUEST.matcher(token).matches()) {
+                checked++;
+                if (!postmanRequestExists(token)) {
+                    problems.add("request não encontrada na collection: " + token);
                 }
             } else if (CLASS_METHOD.matcher(token).matches()) {
                 Matcher m = CLASS_METHOD.matcher(token);
@@ -112,6 +120,11 @@ final class SkillReferences {
                 .anyMatch(base -> Files.isRegularFile(base.resolve(token)));
     }
 
+    /** Uma request cujo nome começa pelo número: {@code "1.5 Nome ausente → 400"}. */
+    private boolean postmanRequestExists(String number) {
+        return Pattern.compile("\"name\":\\s*\"" + Pattern.quote(number) + " ").matcher(postmanCollection).find();
+    }
+
     private boolean adrExists(String number) {
         return filesByName.keySet().stream()
                 .anyMatch(name -> name.startsWith(number + "-") && name.endsWith(".md")
@@ -123,6 +136,10 @@ final class SkillReferences {
             paths.filter(Files::isRegularFile)
                     .filter(p -> SKIPPED_DIRS.stream().noneMatch(dir -> root.relativize(p).startsWith(dir)))
                     .forEach(this::add);
+            Path collection = root.resolve(POSTMAN);
+            if (Files.isRegularFile(collection)) {
+                postmanCollection = Files.readString(collection);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

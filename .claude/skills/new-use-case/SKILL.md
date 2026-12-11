@@ -123,12 +123,15 @@ dados únicos (`"Nome " + UUID.randomUUID()`). Dados de pessoas só fictícios
 - `docs/spec.md`: códigos novos na tabela "Formato de erro"; endpoint e
   resposta, se ainda não estiverem lá.
 - `README.md`: exemplo de chamada, se for endpoint novo.
+- Collection do Postman: endpoint novo ou mudado ganha requests positivas
+  e negativas pela skill `postman-collection`. Sem isso, o
+  `PostmanCollectionParityTest` falha o build.
 - Decisão nova de desenho → ADR nova (ADR aceita não se edita).
 
 ## 4. Verificação antes do PR
 
 ```bash
-./gradlew build            # unitários, ArchUnit, Checkstyle, cobertura de domain/application, convenção de rollback
+./gradlew build            # unitários, ArchUnit, Checkstyle, cobertura de domain/application, convenção de rollback, paridade da collection
 ./gradlew integrationTest  # precisa de Docker; no Windows veja "Problemas comuns" no README
 ```
 

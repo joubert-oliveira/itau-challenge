@@ -62,6 +62,7 @@ class SkillReferencesTest {
                 Método: `DepartmentController.remove`, existente: `DepartmentController.create`.
                 Teste: `%s`. Externa, ignorada: `UUID.randomUUID()`.
                 Placeholder, ignorado: `V{n}__verbo_objeto.sql`. Veja a ADR 0099 e a ADR 0001.
+                Request do Postman: `9.99`, existente: `1.5`.
                 """.formatted(missingTest);
 
         SkillReferences.Result result = REFERENCES.check(skill);
@@ -70,7 +71,8 @@ class SkillReferencesTest {
                 "arquivo não encontrado: domain/department/Departament.java",
                 "método não encontrado: DepartmentController.remove",
                 "identificador não encontrado no código: " + missingTest,
+                "request não encontrada na collection: 9.99",
                 "ADR não encontrada: 0099");
-        assertThat(result.checked()).isEqualTo(7);
+        assertThat(result.checked()).isEqualTo(9);
     }
 }
