@@ -1,6 +1,8 @@
 package com.example.people.infrastructure.messaging;
 
-import com.example.people.infrastructure.persistence.outbox.OutboxMessage;
+import com.example.people.infrastructure.outbox.EventPublishException;
+import com.example.people.infrastructure.outbox.EventPublisher;
+import com.example.people.infrastructure.outbox.OutboxMessage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;

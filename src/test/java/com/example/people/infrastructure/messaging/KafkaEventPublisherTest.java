@@ -8,7 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.example.people.infrastructure.persistence.outbox.OutboxMessage;
+import com.example.people.infrastructure.outbox.EventPublishException;
+import com.example.people.infrastructure.outbox.OutboxMessage;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;

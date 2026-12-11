@@ -3,6 +3,7 @@ package com.example.people.architecture;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.lang.ArchRule;
 import jakarta.persistence.Entity;
@@ -10,8 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Regras da ADR 0001, parametrizadas pelo pacote base para que possam ser
- * verificadas também contra classes de exemplo que as violam.
+ * Regras das ADRs 0001, 0010 e 0018, parametrizadas pelo pacote base para
+ * que possam ser verificadas também contra classes de exemplo que as violam.
  */
 final class ArchitectureRules {
 
@@ -74,5 +75,18 @@ final class ArchitectureRules {
                 .and().areAnnotatedWith(Service.class)
                 .should().haveSimpleNameEndingWith("UseCase")
                 .because("cada caso de uso é uma classe (ADR 0010)");
+    }
+
+    /**
+     * Os pacotes de primeiro nível da infrastructure ({@code outbox},
+     * {@code envelope}, {@code messaging}, {@code persistence}, {@code config})
+     * não formam ciclo entre si (ADR 0018).
+     */
+    static ArchRule infrastructureIsFreeOfCycles(String basePackage) {
+        return slices()
+                .matching(basePackage + ".infrastructure.(*)..")
+                .should().beFreeOfCycles()
+                .because("um ciclo amarra os adaptadores e esconde quem depende de quem (ADR 0018)")
+                .allowEmptyShould(true);
     }
 }

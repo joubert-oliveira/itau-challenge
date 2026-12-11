@@ -66,7 +66,9 @@ está em [docs/arquitetura.md](docs/arquitetura.md).
 | `infrastructure` | JPA, Flyway, Kafka, outbox, configuração | `domain`, `application` |
 | `interfaces` | controllers REST, requests, responses, erros | `domain`, `application` |
 
-As regras são verificadas pelo ArchUnit a cada build.
+As regras são verificadas pelo ArchUnit a cada build, inclusive a de que os
+pacotes da `infrastructure` não formam ciclo entre si
+([ADR 0018](docs/adr/0018-pacotes-da-infraestrutura-de-eventos.md)).
 
 ## Pré-requisitos
 

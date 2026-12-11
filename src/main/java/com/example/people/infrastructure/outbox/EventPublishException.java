@@ -1,4 +1,4 @@
-package com.example.people.infrastructure.messaging;
+package com.example.people.infrastructure.outbox;
 
 /** Falha ao publicar um evento do outbox. O publicador tenta de novo na próxima rodada. */
 public class EventPublishException extends RuntimeException {

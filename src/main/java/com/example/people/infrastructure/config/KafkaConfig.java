@@ -2,8 +2,8 @@ package com.example.people.infrastructure.config;
 
 import com.example.people.application.employee.EmployeeEventMessage;
 import com.example.people.domain.shared.InvalidFieldException;
-import com.example.people.infrastructure.messaging.EventEnvelopeCodec;
-import com.example.people.infrastructure.messaging.InvalidEventException;
+import com.example.people.infrastructure.envelope.EventEnvelopeCodec;
+import com.example.people.infrastructure.envelope.InvalidEventException;
 import com.example.people.infrastructure.messaging.KafkaTopics;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerRecord;

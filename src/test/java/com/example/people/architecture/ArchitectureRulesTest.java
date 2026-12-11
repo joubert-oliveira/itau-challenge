@@ -34,4 +34,13 @@ class ArchitectureRulesTest {
                 .hasMessageContaining("ApplicationDependentEntity")
                 .hasMessageContaining("SomeUseCase");
     }
+
+    @Test
+    void failsWhenInfrastructurePackagesDependOnEachOther() {
+        assertThatThrownBy(() -> ArchitectureRules.infrastructureIsFreeOfCycles(VIOLATIONS_PACKAGE)
+                .check(VIOLATIONS))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("CyclicPublisher")
+                .hasMessageContaining("CyclicStore");
+    }
 }

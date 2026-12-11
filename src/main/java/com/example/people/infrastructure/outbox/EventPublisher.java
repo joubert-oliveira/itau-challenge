@@ -1,6 +1,5 @@
-package com.example.people.infrastructure.messaging;
+package com.example.people.infrastructure.outbox;
 
-import com.example.people.infrastructure.persistence.outbox.OutboxMessage;
 
 /**
  * Publica um evento do outbox (spec, seção 3): Kafka no perfil {@code app},

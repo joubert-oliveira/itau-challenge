@@ -3,6 +3,8 @@ package com.example.people.infrastructure.messaging;
 import com.example.people.application.employee.EmployeeEventMessage;
 import com.example.people.application.employee.LogEmployeeEventUseCase;
 import com.example.people.application.employee.RecordEmployeeHistoryUseCase;
+import com.example.people.infrastructure.envelope.EventEnvelopeCodec;
+import com.example.people.infrastructure.envelope.InvalidEventException;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -1,4 +1,4 @@
-package com.example.people.infrastructure.messaging;
+package com.example.people.infrastructure.envelope;
 
 import com.example.people.application.employee.EmployeeEventMessage;
 import com.example.people.domain.employee.EmployeeCreatedEvent;

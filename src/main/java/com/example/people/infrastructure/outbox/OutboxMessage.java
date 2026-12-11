@@ -1,4 +1,4 @@
-package com.example.people.infrastructure.persistence.outbox;
+package com.example.people.infrastructure.outbox;
 
 import java.util.UUID;
 

@@ -12,6 +12,7 @@ import com.example.people.application.employee.LogEmployeeEventUseCase;
 import com.example.people.application.employee.RecordEmployeeHistoryUseCase;
 import com.example.people.domain.employee.EmployeeCreatedEvent;
 import com.example.people.domain.employee.EmployeeStatus;
+import com.example.people.infrastructure.envelope.EventEnvelopeCodec;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

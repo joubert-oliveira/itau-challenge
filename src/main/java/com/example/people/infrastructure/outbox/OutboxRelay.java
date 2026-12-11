@@ -1,7 +1,5 @@
-package com.example.people.infrastructure.messaging;
+package com.example.people.infrastructure.outbox;
 
-import com.example.people.infrastructure.persistence.outbox.OutboxMessage;
-import com.example.people.infrastructure.persistence.outbox.OutboxStore;
 import java.time.Clock;
 import java.time.Instant;
 import org.slf4j.Logger;

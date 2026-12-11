@@ -1,4 +1,4 @@
-package com.example.people.infrastructure.messaging;
+package com.example.people.infrastructure.envelope;
 
 /**
  * Mensagem que não dá para ler: JSON inválido, campo faltando ou tipo

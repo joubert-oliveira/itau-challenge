@@ -1,6 +1,7 @@
 package com.example.people.infrastructure.messaging;
 
-import com.example.people.infrastructure.persistence.outbox.OutboxMessage;
+import com.example.people.infrastructure.outbox.EventPublisher;
+import com.example.people.infrastructure.outbox.OutboxMessage;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;

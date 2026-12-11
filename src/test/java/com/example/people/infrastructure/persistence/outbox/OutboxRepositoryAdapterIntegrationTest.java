@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.people.IntegrationTest;
 import com.example.people.domain.employee.EmployeeCreatedEvent;
 import com.example.people.domain.employee.EmployeeStatus;
+import com.example.people.infrastructure.outbox.OutboxMessage;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
