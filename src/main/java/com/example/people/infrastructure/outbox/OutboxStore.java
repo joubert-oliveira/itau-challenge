@@ -10,5 +10,6 @@ public interface OutboxStore {
     /** Até {@code limit} eventos pendentes, por {@code occurred_at} e depois {@code id} (spec, seção 3). */
     List<OutboxMessage> pending(int limit);
 
-    void markPublished(UUID eventId, Instant publishedAt);
+    /** Marca os eventos como publicados numa escrita só (ADR 0020). */
+    void markPublished(List<UUID> eventIds, Instant publishedAt);
 }

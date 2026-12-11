@@ -14,6 +14,6 @@ interface OutboxJpaRepository extends JpaRepository<OutboxJpaEntity, UUID> {
     List<OutboxJpaEntity> findByPublishedAtIsNullOrderByOccurredAtAscIdAsc(Limit limit);
 
     @Modifying
-    @Query("update OutboxJpaEntity o set o.publishedAt = :publishedAt where o.id = :id")
-    int markPublished(@Param("id") UUID id, @Param("publishedAt") Instant publishedAt);
+    @Query("update OutboxJpaEntity o set o.publishedAt = :publishedAt where o.id in :ids")
+    int markPublished(@Param("ids") List<UUID> ids, @Param("publishedAt") Instant publishedAt);
 }

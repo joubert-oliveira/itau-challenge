@@ -246,10 +246,16 @@ Envelope:
 1. O caso de uso salva o colaborador e grava o evento na tabela `outbox`
    na mesma transação. `outbox.id` é o próprio `eventId`.
 2. Um publicador agendado (a cada 1 s, lotes de até 100) lê os pendentes
-   ordenados por `occurred_at` e depois `id`, publica pela interface
-   `EventPublisher` e marca `published_at` depois da confirmação. Na
-   primeira falha, o lote para e a próxima rodada recomeça do mesmo
-   evento (ADR 0014).
+   ordenados por `occurred_at` e depois `id`, entrega o lote inteiro pela
+   interface `EventPublisher` e só depois espera as confirmações. Marca
+   `published_at`, numa escrita só, nos eventos confirmados antes da
+   primeira falha; a partir dela, tudo fica pendente e a próxima rodada
+   recomeça do mesmo evento. Com lote cheio, lê o próximo sem esperar o
+   intervalo (ADRs 0014 e 0020).
+   - Sem falha, a ordem por colaborador se mantém. Com falha, um evento
+     posterior do mesmo colaborador pode já ter chegado ao destino e chega
+     de novo depois: os consumidores toleram ordem trocada e repetição
+     (ADR 0020).
 3. Implementações de `EventPublisher`:
    - perfil `app`: Kafka, tópico `people.employee`, chave = employeeId,
      valor = envelope JSON;
