@@ -1,7 +1,9 @@
 package com.example.people.infrastructure.messaging;
 
+import com.example.people.infrastructure.outbox.EventPublishException;
 import com.example.people.infrastructure.outbox.EventPublisher;
 import com.example.people.infrastructure.outbox.OutboxMessage;
+import java.util.concurrent.CompletableFuture;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -22,7 +24,13 @@ class SpringEventPublisher implements EventPublisher {
     }
 
     @Override
-    public void publish(OutboxMessage message) {
-        publisher.publishEvent(new OutboxEventPublished(message.eventId(), message.payload()));
+    public CompletableFuture<Void> publish(OutboxMessage message) {
+        try {
+            publisher.publishEvent(new OutboxEventPublished(message.eventId(), message.payload()));
+            return CompletableFuture.completedFuture(null);
+        } catch (RuntimeException e) {
+            return CompletableFuture.failedFuture(
+                    new EventPublishException("Could not publish eventId=" + message.eventId(), e));
+        }
     }
 }

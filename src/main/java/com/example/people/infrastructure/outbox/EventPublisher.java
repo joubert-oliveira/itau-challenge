@@ -1,5 +1,6 @@
 package com.example.people.infrastructure.outbox;
 
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Publica um evento do outbox (spec, seção 3): Kafka no perfil {@code app},
@@ -8,9 +9,13 @@ package com.example.people.infrastructure.outbox;
 public interface EventPublisher {
 
     /**
-     * Retorna só depois de o destino aceitar o evento.
+     * Entrega o evento ao destino sem esperar a confirmação, para o
+     * publicador do outbox enviar o lote inteiro antes de esperar (ADR 0020).
      *
-     * @throws EventPublishException se não foi possível publicar
+     * @return futuro concluído quando o destino aceita o evento, ou com falha
+     *     ({@link EventPublishException}) quando não foi possível publicar;
+     *     um erro já conhecido no envio volta como futuro com falha, não como
+     *     exceção
      */
-    void publish(OutboxMessage message);
+    CompletableFuture<Void> publish(OutboxMessage message);
 }

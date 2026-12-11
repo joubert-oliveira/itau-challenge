@@ -47,7 +47,9 @@ class OutboxRepositoryAdapter implements EventOutbox, OutboxStore {
 
     @Override
     @Transactional
-    public void markPublished(UUID eventId, Instant publishedAt) {
-        jpaRepository.markPublished(eventId, publishedAt);
+    public void markPublished(List<UUID> eventIds, Instant publishedAt) {
+        if (!eventIds.isEmpty()) {
+            jpaRepository.markPublished(eventIds, publishedAt);
+        }
     }
 }

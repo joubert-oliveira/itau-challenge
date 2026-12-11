@@ -3,23 +3,20 @@ package com.example.people.infrastructure.messaging;
 import com.example.people.infrastructure.outbox.EventPublishException;
 import com.example.people.infrastructure.outbox.EventPublisher;
 import com.example.people.infrastructure.outbox.OutboxMessage;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.CompletableFuture;
 import org.springframework.context.annotation.Profile;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 /**
  * Perfil {@code app}: publica no tópico {@code people.employee} com chave
- * = employeeId, para manter a ordem por colaborador. Espera a confirmação do
- * Kafka antes de devolver.
+ * = employeeId, para manter a ordem por colaborador. Não espera a
+ * confirmação do Kafka: devolve o futuro do envio, e o publicador do outbox
+ * espera o lote inteiro (ADR 0020).
  */
 @Component
 @Profile("app")
 class KafkaEventPublisher implements EventPublisher {
-
-    private static final long SEND_TIMEOUT_SECONDS = 15;
 
     private final KafkaTemplate<String, String> template;
 
@@ -28,15 +25,21 @@ class KafkaEventPublisher implements EventPublisher {
     }
 
     @Override
-    public void publish(OutboxMessage message) {
+    public CompletableFuture<Void> publish(OutboxMessage message) {
         try {
-            template.send(KafkaTopics.EMPLOYEE, message.aggregateId().toString(), message.payload())
-                    .get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new EventPublishException("Interrupted while publishing eventId=" + message.eventId(), e);
-        } catch (ExecutionException | TimeoutException | RuntimeException e) {
-            throw new EventPublishException("Could not publish eventId=" + message.eventId(), e);
+            return template.send(KafkaTopics.EMPLOYEE, message.aggregateId().toString(), message.payload())
+                    .handle((result, error) -> {
+                        if (error != null) {
+                            throw failure(message, error);
+                        }
+                        return null;
+                    });
+        } catch (RuntimeException e) {
+            return CompletableFuture.failedFuture(failure(message, e));
         }
+    }
+
+    private static EventPublishException failure(OutboxMessage message, Throwable cause) {
+        return new EventPublishException("Could not publish eventId=" + message.eventId(), cause);
     }
 }

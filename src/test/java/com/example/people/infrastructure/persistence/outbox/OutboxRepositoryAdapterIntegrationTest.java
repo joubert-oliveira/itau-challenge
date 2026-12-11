@@ -42,10 +42,11 @@ class OutboxRepositoryAdapterIntegrationTest {
         assertThat(outbox.pending(100)).extracting(OutboxMessage::eventId)
                 .containsExactly(ties.get(0), ties.get(1), later.eventId());
 
-        outbox.markPublished(ties.get(0), Instant.now());
+        // os dois numa escrita só (ADR 0020)
+        outbox.markPublished(ties, Instant.now());
 
         assertThat(outbox.pending(100)).extracting(OutboxMessage::eventId)
-                .containsExactly(ties.get(1), later.eventId());
+                .containsExactly(later.eventId());
         assertThat(outbox.pending(1)).hasSize(1);
     }
 

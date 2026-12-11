@@ -175,7 +175,8 @@ sequenceDiagram
 
 ## Publicação dos eventos
 
-Roda sozinha, sem pedido do cliente ([ADR 0014](adr/0014-publicacao-e-consumo-de-eventos.md)).
+Roda sozinha, sem pedido do cliente ([ADR 0014](adr/0014-publicacao-e-consumo-de-eventos.md),
+[ADR 0020](adr/0020-envio-do-outbox-em-lote.md)).
 
 ```mermaid
 sequenceDiagram
@@ -186,18 +187,18 @@ sequenceDiagram
     participant P as infrastructure<br/>EventPublisher
     participant K as Kafka<br/>people.employee
 
-    loop a cada 1 s
+    loop a cada 1 s (sem esperar, enquanto o lote vier cheio)
         R->>O: pendentes, até 100
         O->>DB: SELECT outbox sem published_at, em ordem
-        loop para cada evento
-            R->>P: publish
+        loop para cada evento do lote
+            R->>P: publish, sem esperar
             P->>K: envia, chave employeeId
-            K-->>P: confirmação
-            R->>O: marca publicado
-            O->>DB: UPDATE published_at
         end
+        K-->>R: confirmações, esperadas na ordem do lote
+        R->>O: marca publicados os confirmados antes da primeira falha
+        O->>DB: um UPDATE published_at para o lote
     end
-    Note over R,K: Kafka fora do ar: o lote para no evento que falhou<br/>e a próxima rodada tenta de novo, na mesma ordem
+    Note over R,K: Falha num evento: ele e os seguintes ficam pendentes<br/>e a próxima rodada recomeça dele (ADR 0020)
 ```
 
 No perfil `standalone`, o `EventPublisher` é o `SpringEventPublisher`: em
