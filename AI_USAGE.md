@@ -61,6 +61,8 @@
 | Position e Employee | skill `new-use-case` | O padrão já estava aprovado; a skill evitava refazer as mesmas escolhas e mostrou o que ainda faltava nela |
 | Eventos e outbox | agente livre (criação), depois skill `domain-event` (inativação) | Mesma lógica do Department: primeiro o padrão revisado, depois a skill |
 | Docker e CI | agente livre | CI feito no esqueleto; Docker é feito uma vez só e não justifica skill |
+| Collection do Postman e evidências | ambos | O agente montou o roteiro de evidência e conferiu cada print; eu rodei a collection e tirei os prints (PR #23) |
+| Paridade API × collection | agente livre, com minha revisão, depois skill `postman-collection` | Mesma lógica do Department: a collection foi feita e aprovada antes; a skill saiu dela |
 
 Início, antes das skills: as fases 0 a 2 foram sem skill. Na fase 0 o
 agente montou spec, ADRs e plano, e eu respondi uma pendência de cada vez
@@ -74,6 +76,9 @@ Quando cada skill foi criada:
   (PR #3), num PR separado para o histórico mostrar a ordem.
 - `domain-event`: 2026-12-10, depois do `EmployeeCreatedEvent` feito à
   mão e aprovado (PR #9), também num PR separado.
+- `postman-collection`: 2026-12-11, depois da collection feita, rodada no
+  Runner sem falhas e aprovada (PR #23), junto com o teste de paridade
+  que a torna obrigatória.
 
 ## 3. Decisões
 | # | Decisão | O que o agente sugeriu | O que eu decidi | Por quê | Referência |
@@ -127,6 +132,7 @@ Quando cada skill foi criada:
 | 47 | Ciclo entre `messaging` e `persistence.outbox` (apontado por uma avaliação externa) | Mover só o codec; pacote `outbox` com relay, store e publicador, e codec em `envelope`; ou tudo do outbox, inclusive o JPA, num pacote só | Pacote `outbox` e codec em `envelope`, com regra de ciclos no ArchUnit | Quebra o ciclo sem tirar o JPA de `persistence` (ADR 0010); a regra impede a volta | ADR 0018 |
 | 48 | Imagem final do Docker com o JDK completo (apontado por uma avaliação externa) | JRE alpine (Temurin); distroless; JRE próprio com `jlink` | `eclipse-temurin:21-jre-alpine` | 628 MB → 437 MB sem mexer no healthcheck do compose; distroless e `jlink` ficam como evolução | ADR 0019 |
 | 49 | Vazão baixa do outbox, um envio síncrono por vez (apontado por uma avaliação externa) | Envio do lote sem espera, aceitando ordem trocada só na falha; o mesmo com ordem estrita (`max.in.flight=1`); ou só aumentar lote e intervalo | Envio sem espera, marcação em lote e fila sem intervalo; ordem trocada aceita na falha | Mil eventos: 25,5 s → 1,4 s; os consumidores já toleram ordem trocada e repetição | ADR 0020 |
+| 50 | Manter a collection do Postman em dia com a API | Eu pedi um hook que chamasse uma skill a cada endpoint novo. O agente mostrou que hook não chama skill, só avisa o agente e só no Claude Code, e propôs teste de paridade no build, skill para a forma da request e hook opcional | Teste de paridade (`/v3/api-docs` × collection) e skill `postman-collection`; sem hook | O teste vale para pessoas e agentes; o agente já roda o build, então o hook só repetiria o aviso | docs/skills/README.md |
 
 ## 4. Intervenções (mínimo 5)
 
@@ -370,6 +376,37 @@ Quando cada skill foi criada:
   exigência de que o teste de concorrência falhe sem a trava, porque um
   teste que nunca falha não prova nada.
 
+### postman-collection
+- Primeira versão: extraída da collection do PR #23 em 2026-12-11.
+  Onde e com que nome (pastas, numeração sem renumerar, status no nome),
+  cenário positivo (`runId`, variáveis, Location), cenário negativo (o
+  bloco de seis testes do problem+json), formato do arquivo e
+  armadilhas. Nasceu junto com o `PostmanCollectionParityTest`, sabotado
+  ao criar: um `PUT` sem request e uma request para caminho inexistente
+  fizeram o build falhar apontando os dois.
+- O que deu errado ao criar, antes do primeiro PR:
+  1. O `SkillReferencesTest` reprovou a skill: 13 referências
+     conferidas, abaixo do mínimo de 20. Ela cita as requests pelo número
+     (`1.5`, `3.27`), e o verificador não sabia conferir isso. Em vez de
+     encher a skill de citações para passar, o verificador passou a
+     conferir que a request citada existe na collection. Assim,
+     renumerar ou remover uma request também quebra a skill no build.
+  2. Mesmo assim ficou em 15. A causa: um exemplo com crase dupla
+     (uma crase dentro da outra) desalinhou a leitura das crases do resto
+     do arquivo, e o verificador passou a ler trechos errados. Reescrevi
+     o exemplo sem crase aninhada. O mínimo de 20 existe para isso: sem
+     ele, a skill passaria com metade das citações sem conferência.
+  3. A primeira versão dava `3.47` como exemplo de "próxima request". O
+     verificador novo apontaria isso como request inexistente, e com
+     razão; virou texto comum.
+- Primeiro uso, no teste manual da paridade: a request do endpoint
+  temporário seguiu a convenção (pasta nova no fim, `4.1`, nome com
+  status, testes de status e corpo) e o diff ficou só com as linhas novas.
+  Não precisou de correção. O passo 0 manda parar quando a spec não cobre
+  o endpoint; aqui não se aplicou, porque o endpoint era temporário e o
+  comportamento foi definido no pedido. Uso real, com endpoint da spec,
+  continua pendente.
+
 ## 6. Prompts e skills
 - Funcionou 1: "para cada pendência que tiver, me mostre o trade-off;
   sempre atualizando spec e ADR quando necessário e marcando o item no
@@ -409,6 +446,10 @@ Quando cada skill foi criada:
   que todo arquivo e teste citado existia. Na fase 6 isso virou o
   `SkillReferencesTest`, que roda em todo build e falha se uma skill
   citar arquivo, método, teste ou ADR que não existe mais.
+- Paridade da collection, conferida à mão além da sabotagem do agente: com
+  um endpoint temporário (`GET /api/v1/parity-check`) o `./gradlew build`
+  falhou apontando o endpoint sem request; com a request acrescentada na
+  collection, voltou a passar. Endpoint e request foram apagados depois.
 - Critérios de aceite da spec com teste nomeado no PR (ex.: Kafka pausado
   no meio do teste, consumidor que sempre falha indo para a DLQ).
 - Li todo PR antes de mergear; o merge é bloqueado para o agente.

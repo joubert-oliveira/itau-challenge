@@ -53,11 +53,13 @@ tasks.test {
     useJUnitPlatform {
         excludeTags("integration")
     }
-    // Arquivos lidos pelos testes de convenção (skills, ADRs, rollbacks).
-    // Sem isso, mudar só um deles deixa a tarefa "em dia" e o teste não roda.
+    // Arquivos lidos pelos testes de convenção (skills, ADRs, rollbacks,
+    // collection do Postman). Sem isso, mudar só um deles deixa a tarefa
+    // "em dia" e o teste não roda.
     inputs.dir(".claude/skills").withPropertyName("skills")
     inputs.dir("docs/adr").withPropertyName("adrs")
     inputs.dir("db/rollback").withPropertyName("rollbacks")
+    inputs.dir("postman").withPropertyName("postman")
 }
 
 // Testes de integração: só a tag "integration". Precisam de Docker.

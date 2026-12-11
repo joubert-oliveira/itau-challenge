@@ -61,6 +61,9 @@ ponta), e em `docs/skills/README.md` (teste real das skills).
   `docs/arquitetura.md`)
 - [x] Verificação periódica das skills
   (`SkillReferencesTest` no build; teste real com o agente fica como evolução)
+- [x] Collection do Postman e evidências de ponta a ponta (PR #23)
+- [x] Paridade API × collection no build e skill `postman-collection`
+  (extraída da collection aprovada no PR #23)
 - [x] AI_USAGE.md e `docs/skills/README.md` completos
   (e sessões em `docs/ai-sessions/`; a seção de verificação das skills
   fecha com o item anterior)
