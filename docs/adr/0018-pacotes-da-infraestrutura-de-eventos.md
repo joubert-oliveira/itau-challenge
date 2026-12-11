@@ -16,7 +16,7 @@ outro:
 - `persistence.outbox` → `messaging`: o `OutboxRepositoryAdapter` usava o
   `EventEnvelopeCodec` para gravar o envelope.
 
-Uma avaliação externa apontou o ciclo. O ArchUnit não pegava: as regras só
+Uma revisão crítica do código apontou o ciclo. O ArchUnit não pegava: as regras só
 olhavam as camadas (ADR 0001), e os dois pacotes estão na mesma.
 
 ## Decisão

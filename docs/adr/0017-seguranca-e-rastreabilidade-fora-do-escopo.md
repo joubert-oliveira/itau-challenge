@@ -9,7 +9,7 @@ distribuído. O PRD põe autenticação e autorização fora do escopo,
 "assumidas por um gateway na frente do serviço", mas a decisão não tinha
 ADR, e o serviço não tem nenhuma defesa própria.
 
-Uma avaliação externa apontou dois riscos para um serviço de RH de banco:
+Uma revisão crítica do código apontou dois riscos para um serviço de RH de banco:
 
 1. **Acesso.** Qualquer cliente que alcance a porta 8080 lê e altera tudo.
    `GET /api/v1/employees` devolve nome e e-mail de todos os
